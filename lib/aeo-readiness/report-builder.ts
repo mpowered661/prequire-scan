@@ -14,6 +14,7 @@ import { getActiveCrawlers, REGISTRY_VERSION } from './crawlers';
 import { runHttpTests } from './http-tester';
 import { checkRobotsTxt } from './robots-parser';
 import { analyzeContentDelivery, analyzeMetaTags, analyzeCloaking } from './content-analyzer';
+import { scoreSurface } from './score-surface';
 import { buildDetectedStack, detectWaf } from './waf-fingerprinter';
 import { computeScore, computePurposeBreakdown } from './scoring';
 import { generateFixes } from './fix-library';
@@ -324,6 +325,7 @@ export async function buildReport(
     tested_at: testedAt,
     registry_version: REGISTRY_VERSION,
     aeo_readiness_score: score,
+    score_surface: scoreSurface(summary),
     summary,
     crawler_results: crawlerResults,
     detected_stack: detectedStack,

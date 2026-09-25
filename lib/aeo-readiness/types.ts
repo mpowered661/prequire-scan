@@ -128,6 +128,12 @@ export interface ReportSummary {
   by_purpose?: Record<CrawlerPurpose, PurposeBreakdown>;
 }
 
+export type ScoreSurface =
+  | { state: 'legacy' }
+  | { state: 'clean'; total: number }
+  | { state: 'reduced'; determinable: number; undeterminable: number; total: number }
+  | { state: 'low_coverage'; determinable: number; undeterminable: number; total: number };
+
 export interface AeoReadinessReport {
   url: string;
   tested_at: string;
@@ -136,6 +142,14 @@ export interface AeoReadinessReport {
   registry_version?: string;
   engine_version?: string;
   aeo_readiness_score: number;
+  // The qualification that MUST accompany the score. computeScore excludes
+  // undeterminable results from both sides of its ratio, so a high score can be
+  // produced from very few determinable signals. Carrying the surface on the
+  // report keeps measured score, evidence coverage and qualification together
+  // for every consumer, not just the pages that remembered to call scoreSurface.
+  // Optional only because reports stored before this field exist; the builder
+  // always stamps it.
+  score_surface?: ScoreSurface;
   summary: ReportSummary;
   crawler_results: CrawlerResult[];
   detected_stack: DetectedStack;
