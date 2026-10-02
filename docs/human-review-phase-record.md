@@ -4,8 +4,11 @@ Append-only record of what has been accepted, what is carried, and what is NOT
 operable. Each entry states its own limits. Nothing in this file asserts that
 any of it is deployed or in use.
 
-**Nothing in this stack has been applied to any database.** Migrations 009, 010
-and 011 have never been executed anywhere. No reviewer interface exists.
+**Nothing in this stack is applied or deployed.** Migrations 009, 010 and 011
+have **never been applied to Supabase**, production or otherwise. They have been
+executed exactly once, verbatim, inside a disposable local PostgreSQL container
+created for Tier 1 validation and destroyed afterwards — see the Tier 1 section
+below. No reviewer interface exists.
 
 ---
 
@@ -64,7 +67,12 @@ is strictly stronger than a read requires.
 **Consequence: a read-only reviewer role does not exist and cannot be granted.**
 Anyone who may look may also approve. Defining `presentation.read` would mean a
 new capability string and a change to migration 010, which was deliberately not
-done here. This is an open policy decision, not an implementation gap.
+done here.
+
+**Status: PROPOSED v0.1 POLICY, PENDING DAVID'S EXPLICIT CONFIRMATION.** The
+implemented gate is `presentation.approve` and is unchanged. It is recorded as a
+proposal, not as a decision; `presentation.read` has not been created and
+migration 010 has not been altered.
 
 ### Status classification contract
 
@@ -74,11 +82,14 @@ choosing a status. This contract was **not** revised in C4: the LOW-9 repair
 turned out to need no reason inspection, because every sub-code behind the three
 reclassified classes is server-side without exception.
 
-One documented residual remains: `revoke_target_invalid` carries eight reason
-codes, seven caller-correctable and one — `revoke_frozen_status_inconsistent` —
-a server invariant breach. Splitting it at the HTTP layer would require reading
-`reasons`, so it is left at 409 and recorded here. The correct repair is for the
-service to raise it as its own class, which is a change to frozen code.
+**One residual is OPEN, tracked as LOW-9R.** `revoke_target_invalid` carries
+eight reason codes, seven caller-correctable and one —
+`revoke_frozen_status_inconsistent` — a server invariant breach. It is still
+served as HTTP 409, and no observability substitute has been implemented or
+verified, so **LOW-9 is partially closed, not closed.** Splitting it at the HTTP
+layer would require reading `reasons`, which this contract forbids; the correct
+repair is for the frozen service to raise it as its own class, which is out of
+scope here.
 
 ---
 
@@ -97,7 +108,8 @@ reachable by any request.
 | LOW-6 | 2b-C1 returns `history_row_malformed` for an argument error. Structurally avoided by the service. | OPEN |
 | LOW-7 | Loose `>1000` floor in an amended 2b-C1 test. | OPEN |
 | LOW-8 | The 2b-C2 report said 38 forbidden request fields; the actual count is 43. Documentation only. | OPEN |
-| LOW-9 | Server-side integrity failures were reported as 422, hiding them from 5xx alerting. | **CLOSED in C4** — `rederivation_failed`, `invalid_packet_identity` and `history_failed` are now 500, by class, with no reason inspection. Residual noted above. |
+| LOW-9 | Server-side integrity failures were reported as 422, hiding them from 5xx alerting. | **PARTIALLY CLOSED in C4.** The three reclassifications are complete: `rederivation_failed`, `invalid_packet_identity` and `history_failed` are now HTTP 500, selected by class with no reason inspection. The residual below is NOT closed, so LOW-9 as a whole is **not** fully closed. |
+| LOW-9R | `revoke_frozen_status_inconsistent` is a server invariant breach carried inside `revoke_target_invalid`, which maps to HTTP 409. A caller-facing status still conceals one server-side integrity failure. | **OPEN.** Not closed and not worked around. No observability substitute has been implemented or verified. Splitting it at the HTTP layer would require reading `reasons`, which the status contract forbids; the correct repair is for the frozen service to raise it as its own failure class, which is out of scope for this tranche. Until then, a 409 on `revoke_target_invalid` must not be read as "caller error" without checking the reason codes. |
 | LOW-10 | An unmapped failure class produced `status: undefined`, which serialises as HTTP 200 — a refusal served as a success. | **CLOSED in C4** — `httpStatusForFailure` falls closed to 500, with a direct regression test. |
 | LOW-11 | "Status by class only" was spot-checked, not enforced; a reason-text-driven mutation survived the whole suite. | **CLOSED in C4** — status is asserted invariant across every reason vector for every class, and both routes are structurally forbidden from reading `result.reasons`. |
 | LOW-12 | The `FAILURE_CLASSES` source parse silently omitted any class name containing a digit or capital. | **CLOSED in C4** — character class widened; the compile-time `Record` remains the authoritative guard. |
@@ -105,12 +117,32 @@ reachable by any request.
 
 ---
 
+## Tier 1 — disposable local PostgreSQL validation
+
+**Completed 2026-10-02. 55 of 55 assertions PASS, 0 failures.** Migrations
+009/010/011 were applied verbatim, in checksum-verified order, inside a newly
+created disposable `postgres:16-alpine` container, which has since been
+destroyed. No existing container or database was used.
+
+Full evidence — every assertion, the scaffold assumptions and the harness
+defects found along the way — is in `docs/human-review-tier1-results.md`. The
+reproducible harness is `scripts/human-review-tier1/`.
+
+**Tier 1 does not verify Supabase authentication or the real HTTP flow.** It
+exercises neither GoTrue token verification, nor `requirePresentationApprove`,
+nor PostgREST, nor either route. Migrations 009/010/011 remain **NOT APPLIED**
+to Supabase.
+
 ## What is still NOT true
 
 Stated explicitly so no later session has to infer it:
 
-- Migrations 009, 010 and 011 are **NOT APPLIED** to any database, production or
-  otherwise. Nothing in this stack can run end to end until they are.
+- Migrations 009, 010 and 011 are **NOT APPLIED to Supabase**, production or
+  otherwise. Their only execution anywhere was inside the destroyed Tier 1
+  container. Nothing in this stack can run end to end until they are applied to
+  a real non-production project, which is not authorized.
+- Tier 1 proves what PostgreSQL enforces. It proves **nothing** about Supabase
+  authentication, GoTrue, PostgREST, the real role set, or either HTTP route.
 - No reviewer interface exists. No page, no component, no `.tsx`.
 - Nothing here is deployed. No route in this stack has served a request.
 - A read-only reviewer capability does not exist.

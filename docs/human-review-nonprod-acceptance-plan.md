@@ -1,8 +1,12 @@
 # Non-production acceptance plan — migrations 009/010/011 and the review read/write flow
 
-**Status: PROPOSED. Nothing in this plan has been executed.** Migrations 009,
-010 and 011 remain NOT APPLIED to any database. This document is a plan to be
-authorized, not a record of work done.
+**Status: Tier 1 COMPLETE. Tier 2 PROPOSED and NOT AUTHORIZED.**
+
+Migrations 009, 010 and 011 remain **NOT APPLIED to Supabase**, production or
+otherwise. Tier 1 executed them once, verbatim, inside a disposable local
+PostgreSQL container that has been destroyed — 55/55 assertions passed, recorded
+in `human-review-tier1-results.md`. Everything below about Tier 2 is a plan to
+be authorized, not a record of work done.
 
 The purpose is to answer one question with evidence: **does the human review
 chain actually work end to end against a real database, with real bearer tokens
@@ -35,17 +39,20 @@ question above.
 
 ## 2. Target environments
 
-### Tier 1 — disposable local PostgreSQL (no new authorization needed)
+### Tier 1 — disposable local PostgreSQL — **COMPLETE 2026-10-02**
 
-- Docker `postgres:16-alpine`, a throwaway container, destroyed afterwards.
-- A scaffold creates `auth.users`, the three roles, and `BYPASSRLS` on
-  `service_role` so 009/010/011 can be applied verbatim.
-- Proves: the three files apply cleanly in order; every constraint, trigger,
-  index, policy and `REVOKE` lands; the RPC behaves; immutability holds against
-  `service_role`; idempotent retries collapse; the evidence-identity recheck
-  refuses a mismatched payload.
-- Does **not** prove: token verification, capability resolution through GoTrue,
-  real RLS behaviour, or that Supabase accepts the DDL as written.
+- Ran in a newly created `postgres:16-alpine` container (PostgreSQL 16.15),
+  destroyed afterwards. Harness: `scripts/human-review-tier1/`.
+- **Result: 55/55 assertions PASS, 0 failures.** Full evidence in
+  `human-review-tier1-results.md`.
+- Proved: all three files apply cleanly in order with checksum-verified byte
+  identity; every constraint, trigger, index, policy and `REVOKE` lands; all
+  eleven RPC outcomes behave; append-only holds even against the table owner;
+  idempotent retries collapse and return the ORIGINAL ids; the atomic pair rolls
+  back together; the evidence-identity recheck refuses a mismatched payload.
+- Proved **nothing** about: Supabase authentication, GoTrue token verification,
+  PostgREST, the real role set and default privileges, or either HTTP route.
+  Those are exactly what Tier 2 is for.
 
 ### Tier 2 — a separate non-production Supabase project (**needs explicit go**)
 
@@ -164,18 +171,74 @@ The exercise is not complete without all of this, captured verbatim:
     `REVOKED`, not `APPROVED_CURRENT`.
 
 **Read-path evidence**
-12. `GET /api/internal/review-packets?scanId=<P6>` with P7's token returns 200
-    with seven packets, and `/about/` carries
-    `reviewPacketHash = cb4bfaa08dae48871f7b8e90a6973aef` — the same value the
-    offline calibration produces. This is the single strongest end-to-end check:
-    it proves the stored row, the bridge, the view adapter and the hasher all
-    agree with the frozen baseline.
+12. `GET /api/internal/review-packets?scanId=<P6>` with P7's token returns 200,
+    and every packet's `reviewPacketHash` is **self-consistent** — see §6a,
+    which replaces the earlier, incorrect expectation that a live scan would
+    reproduce a fixture hash.
 13. The same request with no token returns 401; with a valid token but the
     capability revoked, 403.
 14. After evidence 5, the read reports `APPROVED_CURRENT` for `/about/` and
     `UNREVIEWED` for the rest. After evidence 11, it reports `REVOKED`.
 15. A request with an extra query parameter returns 400 with
     `forbidden_query_parameter`.
+
+### 6a. Hash acceptance criteria — two separate claims
+
+An earlier draft of this plan expected a fresh live scan to reproduce
+`cb4bfaa08dae48871f7b8e90a6973aef`. **That was wrong and is corrected here.**
+`reviewPacketHash` is computed over thirteen `PACKET_HASH_INPUTS`, three of
+which — `evidenceFingerprint`, `claimHash` and `supportingEvidenceRefsDigest` —
+are derived from the observed evidence. A live site changes, so a live scan
+produces different evidence and therefore a different, correct hash. Expecting
+otherwise would turn a healthy result into a false failure, or worse, invite
+someone to "fix" the hash.
+
+There are two distinct claims, and they need different evidence.
+
+**Claim 1 — FIXTURE CALIBRATION (offline, deterministic, already passing).**
+The frozen `/about/` hash is reproducible only from the exact calibration input
+under the exact derivation versions:
+
+| Input | Required value |
+|---|---|
+| Calibration input | `lib/opportunity-qualification/__fixtures__/michael-pilot.json` |
+| Its sha256 | `bba10ba9bc859c062d715e82f218ee3e9660743fbb27f5eed6b1939610c9d206` |
+| Input schema version | `qualification-input/0.1` |
+| Qualification version | `oq-0.1.1` |
+| Review contract version | `or-0.1` |
+| HRA version | `hra-0.1.2` |
+| Packet identity inputs | the 13 `PACKET_HASH_INPUTS`; the view's own `scanId` is deliberately NOT among them |
+| Expected | 7/7 hashes, `/about/` = `cb4bfaa08dae48871f7b8e90a6973aef` |
+
+This claim is verified by `lib/human-review-server/packet-view.test.ts` and
+needs no database. Report any change to it as a STOP, never as a fix. Note the
+`scanId` exclusion is what lets a fixture packet be re-stamped with a uuid
+without changing its hash.
+
+**Claim 2 — LIVE-FLOW ACCEPTANCE (Tier 2, self-consistency only).**
+For a freshly scanned site, the correct question is not "does it match the
+fixture" but "does every layer agree with itself, for this scan":
+
+12a. Re-derive from the stored row independently — load the
+     `qualification_inputs` row for `<P6>`, run `rederiveFromRow` plus
+     `toReviewPacketView` plus `reviewPacketHash` in a throwaway script, and
+     confirm each `reviewPacketHash` equals what the read route returned. Same
+     stored bytes in, same hash out, by two independent paths.
+12b. Confirm determinism — call the read route twice and confirm byte-identical
+     `reviewPacketHash` values for every packet.
+12c. Confirm the write path accepts exactly that hash — submit a decision using
+     the binding the read returned, and confirm it is accepted.
+12d. Confirm the write path refuses a mutated one — alter one character of
+     `reviewPacketHash` and confirm `binding_mismatch` (409). This is the
+     evidence binding doing its job.
+12e. Confirm the recorded hash matches — the stored `review_decisions.
+     review_packet_hash` equals the value the read route returned.
+12f. Record the live values as observations, not expectations. A live
+     `/about/` hash that differs from `cb4bfaa…` is a **correct** result for
+     changed evidence and must not be reported as a regression.
+
+The two claims must never be conflated in a report: Claim 1 is a frozen
+baseline over fixed input, Claim 2 is internal consistency over live input.
 
 **Negative evidence**
 16. No response body in any of the above contains a token, a service-role key, a
