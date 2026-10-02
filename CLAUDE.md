@@ -60,3 +60,25 @@ anon policy still allows full table enumeration. Deny at DB layer, filter at API
 
 **Note:** `aeo_readiness_checks` (migration 003) was built correctly with RLS enabled
 from day one. Use that table as the pattern when hardening these two.
+
+## Human Review & Approval — current state
+
+**Nothing in this stack is applied or deployed.** Migrations 009, 010 and 011
+have never been executed against any database, and no reviewer interface exists.
+
+Records live in `docs/`, not here:
+
+- `docs/human-review-phase-record.md` — frozen baselines, Phase 2b-C3
+  acceptance, Phase 2b-C4 scope, and the disposition of every carried finding
+  (LOW-1 … LOW-13). Read this before touching any `lib/human-review*` file.
+- `docs/human-review-nonprod-acceptance-plan.md` — the proposed, **not yet
+  authorized**, non-production plan for applying 009/010/011 and exercising the
+  read/write flow.
+
+Two standing facts that are easy to get wrong:
+
+- `presentation.approve` is the only capability v0.1 defines, so the read
+  surface gates on it and **a read-only reviewer role does not exist**.
+- Decision rows are append-only: `update` and `delete` are revoked from
+  `service_role` as well as `anon`/`authenticated`, so test data cannot be
+  cleaned up by deleting it. Plan on a disposable environment instead.
