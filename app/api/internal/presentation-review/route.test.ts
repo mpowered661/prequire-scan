@@ -1,12 +1,20 @@
-// Phase 2b-C3 — route adapter tests.
+// Phase 2b-C3/C4 — route adapter tests.
 //
 // The C2 service is mocked here on purpose: this file tests the ADAPTER, so it
 // must be able to drive every C2 result class deterministically. C2's own
 // behaviour is covered by its 63 accepted tests, and the handoff itself is
 // asserted here byte-for-byte.
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NextRequest } from 'next/server';
+
+import {
+  SERVER_SIDE_FAILURE_CLASSES,
+  STATUS_BY_FAILURE,
+  UNMAPPED_FAILURE_STATUS,
+  httpStatusForFailure,
+  type PresentationReviewHttpResponse,
+} from '@/lib/human-review-server/presentation-review-http';
 
 const { reviewMock } = vi.hoisted(() => ({ reviewMock: vi.fn() }));
 vi.mock('@/lib/human-review-server/presentation-review-service', () => ({
@@ -15,13 +23,25 @@ vi.mock('@/lib/human-review-server/presentation-review-service', () => ({
 
 import { POST } from './route';
 
-/** Every C2 failure class, read from the service source so it cannot drift. */
+const SERVICE_SRC = new URL(
+  '../../../../lib/human-review-server/presentation-review-service.ts', import.meta.url);
+const HTTP_SRC = new URL(
+  '../../../../lib/human-review-server/presentation-review-http.ts', import.meta.url);
+
+/**
+ * Every C2 failure class, read from the service source.
+ *
+ * LOW-12: the character class is `[A-Za-z0-9_]`, not `[a-z_]`. The narrower
+ * version silently DROPPED any class name containing a digit or a capital,
+ * which let a nineteenth class pass every test in this file while `tsc` failed.
+ * The authoritative guard remains the compile-time
+ * `Record<ReviewFailureClass, number>` in the contract module; this parse is a
+ * loud cross-check, and the count assertion below is what makes it loud.
+ */
 const FAILURE_CLASSES: string[] = (() => {
-  const src = readFileSync(
-    new URL('../../../../lib/human-review-server/presentation-review-service.ts', import.meta.url),
-    'utf8');
+  const src = readFileSync(SERVICE_SRC, 'utf8');
   const block = /export type ReviewFailureClass =([\s\S]*?);/.exec(src)![1];
-  return [...block.matchAll(/'([a-z_]+)'/g)].map(m => m[1]);
+  return [...block.matchAll(/'([A-Za-z0-9_]+)'/g)].map(m => m[1]);
 })();
 
 function makeRequest(body: unknown, header: string | null = 'Bearer tok'): NextRequest {
@@ -44,6 +64,15 @@ const OK = Object.freeze({
   decisionTimestamp: '2026-10-02T12:00:00.000Z',
   presentationSnapshotId: null,
 });
+
+/** Executable code only, with comments and nothing else stripped. */
+function executableCode(url: URL): string {
+  return readFileSync(url, 'utf8')
+    .replace(/[/][*][\s\S]*?[*][/]/g, ' ')
+    .split('\n')
+    .filter(l => { const t = l.trim(); return !(t.startsWith('//') || t.startsWith('*')); })
+    .join('\n');
+}
 
 beforeEach(() => { reviewMock.mockReset(); });
 
@@ -143,6 +172,11 @@ describe('success responses', () => {
 });
 
 describe('C2 failure class to HTTP status — exhaustive', () => {
+  /**
+   * The accepted mapping. LOW-9: the three integrity classes are 5xx, not 422.
+   * Each means the STORED material cannot be reconstructed or read, which no
+   * request can be rewritten to avoid, so none may be reported as caller error.
+   */
   const EXPECTED: Record<string, number> = {
     request_invalid: 400,
     unauthenticated: 401,
@@ -156,9 +190,9 @@ describe('C2 failure class to HTTP status — exhaustive', () => {
     decision_invalid: 422,
     approval_not_eligible: 422,
     snapshot_not_derivable: 422,
-    rederivation_failed: 422,
-    invalid_packet_identity: 422,
-    history_failed: 422,
+    rederivation_failed: 500,
+    invalid_packet_identity: 500,
+    history_failed: 500,
     server_misconfiguration: 500,
     persistence_failed: 500,
     upstream_failure: 502,
@@ -167,6 +201,7 @@ describe('C2 failure class to HTTP status — exhaustive', () => {
   it('10 every class C2 declares has an expectation here — no class left unmapped', () => {
     expect(FAILURE_CLASSES.length).toBe(18);
     expect(Object.keys(EXPECTED).sort()).toEqual([...FAILURE_CLASSES].sort());
+    expect(Object.keys(STATUS_BY_FAILURE).sort()).toEqual([...FAILURE_CLASSES].sort());
   });
 
   it('11 each class maps to its status, deterministically and by class alone', async () => {
@@ -261,23 +296,8 @@ describe('containment and detail leak', () => {
 });
 
 describe('structural boundary', () => {
-  /**
-   * Executable code only. The route NAMES several forbidden constructs in its
-   * header in order to state that they are forbidden, so a raw scan would match
-   * its own documentation. Comments and the import block are excluded, and the
-   * import block is checked separately below.
-   */
-  function executableCode(): string {
-    const raw = readFileSync(new URL('./route.ts', import.meta.url), 'utf8');
-    return raw
-      .replace(/[/][*][\s\S]*?[*][/]/g, ' ')
-      .split('\n')
-      .filter(l => { const t = l.trim(); return !(t.startsWith('//') || t.startsWith('*')); })
-      .join('\n');
-  }
-
   it('19 the route establishes no identity and touches no data layer', () => {
-    const code = executableCode();
+    const code = executableCode(new URL('./route.ts', import.meta.url));
     for (const forbidden of [
       'auth.getUser', 'getUser(', 'operator_capabilities',
       'TrustedReviewerIdentity', 'requirePresentationApprove',
@@ -292,7 +312,7 @@ describe('structural boundary', () => {
   });
 
   it('20 the route performs no downstream business action', () => {
-    const code = executableCode();
+    const code = executableCode(new URL('./route.ts', import.meta.url));
     for (const forbidden of [
       'sendMail', 'sendEmail', 'outreach', 'publish(', 'remediate',
       'heygen', 'HeyGen', 'blotato', 'Blotato', 'VideoBrief', 'Scout',
@@ -302,17 +322,18 @@ describe('structural boundary', () => {
     }
   });
 
-  it('21 it imports exactly next/server and the C2 service, and nothing else', () => {
+  it('21 it imports exactly next/server, the C2 service and the HTTP contract', () => {
     const raw = readFileSync(new URL('./route.ts', import.meta.url), 'utf8');
     const specs = [...raw.matchAll(/from '([^']+)'/g)].map(m => m[1]).sort();
     expect(specs).toEqual([
+      '@/lib/human-review-server/presentation-review-http',
       '@/lib/human-review-server/presentation-review-service',
       'next/server',
     ]);
   });
 
   it('22 it never narrows or casts the body before handing it to C2', () => {
-    const code = executableCode();
+    const code = executableCode(new URL('./route.ts', import.meta.url));
     expect(code).toContain('let body: unknown;');
     // no cast of the parsed body to a trusted request type
     expect(code).not.toMatch(/body as [A-Z]/);
@@ -325,16 +346,21 @@ describe('structural boundary', () => {
   });
 
   it('23 the status map is exhaustive over the C2 class union at the type level', () => {
-    const code = executableCode();
-    // Record<ReviewFailureClass, number> makes a new C2 class a compile error
-    expect(code).toContain('Record<ReviewFailureClass, number>');
+    // The map moved to the contract module; the compile-time Record is what
+    // makes a nineteenth C2 class a build failure rather than a silent default.
+    const contract = executableCode(HTTP_SRC);
+    expect(contract).toContain('Record<ReviewFailureClass, number>');
     for (const cls of FAILURE_CLASSES) {
-      expect(code, cls).toContain(cls + ':');
+      expect(contract, cls).toContain(cls + ':');
     }
+    // and the route delegates rather than keeping a second copy
+    const code = executableCode(new URL('./route.ts', import.meta.url));
+    expect(code).toContain('httpStatusForFailure(result.failure)');
+    expect(code, 'no second status map in the route').not.toContain('Record<ReviewFailureClass, number>');
   });
 
   it('24 only POST is exported, and nothing is logged', () => {
-    const code = executableCode();
+    const code = executableCode(new URL('./route.ts', import.meta.url));
     const verbs = [...code.matchAll(/export async function ([A-Z]+)/g)].map(m => m[1]);
     expect(verbs).toEqual(['POST']);
     for (const forbidden of ['console.', 'process.stdout', 'process.stderr']) {
@@ -348,5 +374,140 @@ describe('structural boundary', () => {
     const files = readdirSync(dir).sort();
     expect(files.filter(f => f === 'route.ts')).toEqual(['route.ts']);
     expect(files.some(f => f.endsWith('.tsx')), 'no UI in this route folder').toBe(false);
+  });
+});
+
+// ── LOW-10: fail-closed status ──────────────────────────────────────────────
+
+describe('LOW-10 — an unmapped failure class must never be served as success', () => {
+  it('26 httpStatusForFailure falls closed to 500 for a class it does not know', () => {
+    // Cast models the runtime possibility the type system rules out: a class
+    // that reached the wire without a mapping.
+    const unknownClass = 'totally_unknown_class' as never;
+    expect(httpStatusForFailure(unknownClass)).toBe(UNMAPPED_FAILURE_STATUS);
+    expect(UNMAPPED_FAILURE_STATUS).toBe(500);
+  });
+
+  it('27 the route serves an unmapped class as 500, preserving the refusal body', async () => {
+    // This is the regression. Before the fallback existed, the index returned
+    // undefined and the framework serialised that as HTTP 200 — a refusal
+    // delivered as a success, which is the one wrong answer that matters.
+    reviewMock.mockResolvedValue({
+      ok: false, failure: 'totally_unknown_class', reasons: ['some_stable_code'],
+    });
+    const res = await POST(makeRequest({}));
+    expect(res.status, 'must not be 200').toBe(500);
+    expect(await res.json(), 'the refusal body is preserved, not replaced').toEqual({
+      ok: false, failure: 'totally_unknown_class', reasons: ['some_stable_code'],
+    });
+  });
+
+  it('28 the route-only label also resolves to 500 through the same function', () => {
+    expect(httpStatusForFailure('unexpected_error')).toBe(500);
+  });
+});
+
+// ── LOW-9: server faults are distinguishable from caller errors ─────────────
+
+describe('LOW-9 — server-side integrity failures are 5xx, never 4xx', () => {
+  it('29 every declared server-side class maps to 5xx', () => {
+    for (const cls of SERVER_SIDE_FAILURE_CLASSES) {
+      expect(STATUS_BY_FAILURE[cls], cls).toBeGreaterThanOrEqual(500);
+    }
+  });
+
+  it('30 every class NOT declared server-side maps to 4xx', () => {
+    for (const [cls, status] of Object.entries(STATUS_BY_FAILURE)) {
+      if ((SERVER_SIDE_FAILURE_CLASSES as readonly string[]).includes(cls)) continue;
+      expect(status, cls).toBeGreaterThanOrEqual(400);
+      expect(status, cls).toBeLessThan(500);
+    }
+  });
+
+  it('31 the three integrity classes are served as 5xx over HTTP', async () => {
+    for (const failure of ['rederivation_failed', 'invalid_packet_identity', 'history_failed']) {
+      reviewMock.mockReset();
+      reviewMock.mockResolvedValue({ ok: false, failure, reasons: ['input_hash_mismatch'] });
+      const res = await POST(makeRequest({}));
+      expect(res.status, failure).toBe(500);
+      // the precise stable code still reaches the operator
+      expect((await res.json()).reasons, failure).toEqual(['input_hash_mismatch']);
+    }
+  });
+});
+
+// ── LOW-11: "status by class only" is enforced, not spot-checked ────────────
+
+describe('LOW-11 — status selection is mechanically independent of reasons', () => {
+  const REASON_VECTORS: string[][] = [
+    [],
+    ['token_rejected'],
+    ['capability_absent'],
+    ['input_hash_mismatch'],
+    ['STALE_EVIDENCE'],
+    ['500'], ['401'], ['418'],
+    ['a', 'b', 'c'],
+    ['forbidden_field_supplied', 'forbidden:reviewerId'],
+  ];
+
+  it('32 for EVERY class, status is invariant across every reason vector', async () => {
+    for (const failure of FAILURE_CLASSES) {
+      const expected = STATUS_BY_FAILURE[failure as keyof typeof STATUS_BY_FAILURE];
+      for (const reasons of REASON_VECTORS) {
+        reviewMock.mockReset();
+        reviewMock.mockResolvedValue({ ok: false, failure, reasons });
+        const res = await POST(makeRequest({}));
+        expect(res.status, `${failure} / ${JSON.stringify(reasons)}`).toBe(expected);
+      }
+    }
+  });
+
+  it('33 neither the route nor the classifier reads the reasons array at all', () => {
+    // A mutation that selects status from reason text previously survived the
+    // whole suite. This closes that: the only thing either file may read off a
+    // result is `ok` and `failure`.
+    for (const url of [new URL('./route.ts', import.meta.url), HTTP_SRC]) {
+      const code = executableCode(url);
+      expect(code, `${url.pathname} must not read result.reasons`).not.toContain('result.reasons');
+      expect(code, `${url.pathname} must not inspect reason text`).not.toMatch(/reasons[\s]*[.[]/);
+    }
+  });
+
+  it('34 the route reads exactly two fields off the C2 result', () => {
+    const code = executableCode(new URL('./route.ts', import.meta.url));
+    const reads = [...code.matchAll(/result\.([A-Za-z_]+)/g)].map(m => m[1]);
+    expect([...new Set(reads)].sort()).toEqual(['failure', 'ok']);
+  });
+});
+
+// ── LOW-13: the wire contract is declared ──────────────────────────────────
+
+describe('LOW-13 — the HTTP response union is declared for consumers', () => {
+  it('35 a success and every refusal shape satisfy the declared response type', () => {
+    const success: PresentationReviewHttpResponse = {
+      ok: true, outcome: 'RECORDED',
+      reviewDecisionId: 'a', requestId: 'b',
+      decisionTimestamp: '2026-10-02T12:00:00.000Z', presentationSnapshotId: null,
+    };
+    const serviceRefusal: PresentationReviewHttpResponse = {
+      ok: false, failure: 'binding_mismatch', reasons: ['STALE_EVIDENCE'],
+    };
+    const routeRefusal: PresentationReviewHttpResponse = {
+      ok: false, failure: 'unexpected_error', reasons: [],
+    };
+    const malformed: PresentationReviewHttpResponse = {
+      ok: false, failure: 'request_invalid', reasons: ['malformed_json_body'],
+    };
+    for (const r of [success, serviceRefusal, routeRefusal, malformed]) {
+      expect(typeof r.ok).toBe('boolean');
+    }
+  });
+
+  it('36 the contract module has no runtime import of the service', () => {
+    // Keeps the declared types safe for a future interface to import without
+    // pulling server code into a client bundle.
+    const raw = readFileSync(HTTP_SRC, 'utf8');
+    const valueImports = [...raw.matchAll(/^import (?!type )[^\n]*from '([^']+)'/gm)].map(m => m[1]);
+    expect(valueImports).toEqual([]);
   });
 });
