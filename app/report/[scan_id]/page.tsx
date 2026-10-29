@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
+import { REPORT_ROBOTS } from '@/lib/reportRobots';
 import { getScanResult } from '@/lib/supabase/scanResults';
 import { ScoreGauge, CategoryCard } from '@/components/ScanDisplay';
 import { CATEGORIES, scoreLabel } from '@/lib/scanUtils';
@@ -14,11 +15,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { scan_id } = await params;
   const row = await getScanResult(scan_id);
   if (!row) {
-    return { title: 'Report not found — Prequire' };
+    return { title: 'Report not found — Prequire', robots: REPORT_ROBOTS };
   }
   const label = scoreLabel(row.overall_score);
   const hostname = new URL(row.url).hostname;
   return {
+    robots: REPORT_ROBOTS,
     title: `AEO Report: ${hostname} — Prequire`,
     description: `${hostname} scored ${row.overall_score}/100 for AI engine readiness. ${label}.`,
     openGraph: {

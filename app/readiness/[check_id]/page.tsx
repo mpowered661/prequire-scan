@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
+import { REPORT_ROBOTS } from '@/lib/reportRobots';
 import { getReadinessCheck } from '@/lib/supabase/readinessChecks';
 import { CRAWLERS } from '@/lib/aeo-readiness/crawlers';
 import type { FixPriority, OverallStatus, CrawlerTier } from '@/lib/aeo-readiness/types';
@@ -49,7 +50,7 @@ const tierMap = new Map(CRAWLERS.map((c) => [c.name, c.tier]));
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { check_id } = await params;
   const row = await getReadinessCheck(check_id);
-  if (!row) return { title: 'Report not found — Prequire' };
+  if (!row) return { title: 'Report not found — Prequire', robots: REPORT_ROBOTS };
 
   const { label } = scoreStyle(row.score);
   const hostname = (() => { try { return new URL(row.url).hostname; } catch { return row.url; } })();
@@ -71,6 +72,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       : `${hostname} scored ${row.score}/100 for AI crawler accessibility. ${label}. ${row.report.summary.accessible}/${row.report.summary.total_crawlers_tested} AI crawlers have full access.`;
 
   return {
+    robots: REPORT_ROBOTS,
     title: `Crawler Accessibility: ${hostname} — Prequire`,
     description,
     openGraph: {
