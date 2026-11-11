@@ -68,6 +68,36 @@ describe('requestHomepageReport', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
+  // 2026-11-11: the homepage path is a public-audit.php caller too, so it must send the bot-check
+  // token like the other clients, or enforcement would refuse every homepage report.
+  it('sends the Turnstile token to public-audit.php when one is obtained', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(ok());
+    const token = vi.fn().mockResolvedValue('tok-123');
+    expect(await requestHomepageReport(input, fetchImpl, token)).toEqual({ status: 'queued' });
+    expect(JSON.parse(fetchImpl.mock.calls[1][1].body)).toEqual(
+      { url: 'https://a.com/', email: 'a@b.com', name: '', scan_id: 's1', turnstileToken: 'tok-123' });
+    expect(JSON.parse(fetchImpl.mock.calls[0][1].body)).not.toHaveProperty('turnstileToken');   // consent call unchanged
+  });
+
+  it('with no token (no site key, script blocked, timeout) the request is still sent, without the field', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(ok());
+    await requestHomepageReport(input, fetchImpl, vi.fn().mockResolvedValue(undefined));
+    expect(JSON.parse(fetchImpl.mock.calls[1][1].body)).not.toHaveProperty('turnstileToken');
+  });
+
+  it('asks for a token only when a report will actually be queued', async () => {
+    const token = vi.fn().mockResolvedValue('tok');
+    await requestHomepageReport({ ...input, scanId: null }, vi.fn(), token);
+    await requestHomepageReport(input, vi.fn().mockResolvedValueOnce(ok(500)), token);
+    expect(token).not.toHaveBeenCalled();
+  });
+
+  it('a token failure never blocks the request', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(ok());
+    expect(await requestHomepageReport(input, fetchImpl, vi.fn().mockRejectedValue(new Error('x'))))
+      .toEqual({ status: 'queued' });
+  });
+
   it('reports a queue failure and a queue limit distinctly', async () => {
     expect(await requestHomepageReport(input, vi.fn().mockResolvedValueOnce(ok()).mockResolvedValueOnce(ok(503))))
       .toEqual({ status: 'failed', step: 'queue' });
