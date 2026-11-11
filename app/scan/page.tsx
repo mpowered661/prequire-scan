@@ -6,7 +6,8 @@ import type { ScanResult } from '@/lib/scanPrompt';
 import { ScoreGauge, CategoryCard } from '@/components/ScanDisplay';
 import { EmailReportForm } from '@/components/EmailReportForm';
 import { ExtractionResiliencePanel } from '@/components/ExtractionResiliencePanel';
-import { CATEGORIES, scoreLabel, scoreBand } from '@/lib/scanUtils';
+import { categoriesFor, scoreLabel, scoreBand, headlineName, isScoringV2, LEGACY_MODEL_NOTE } from '@/lib/scanUtils';
+import { DeliverySignalsPanel } from '@/components/DeliverySignalsPanel';
 import { track } from '@/lib/track';
 import { FixGapsLink } from '@/components/FixGapsLink';
 import { fixHref } from '@/lib/fixLink';
@@ -232,8 +233,8 @@ function ScanPageInner() {
         </h1>
 
         <p className="text-slate-400 text-lg mb-10">
-          Paste any URL. Get a free AEO readiness score from content and schema
-          signals and an estimated performance read, plus static accessibility signals shown separately.
+          Paste any URL. Get a free Content and Structured Data Readiness Score, plus page
+          delivery signals and static accessibility signals shown separately.
         </p>
 
         {/* Input form */}
@@ -270,15 +271,17 @@ function ScanPageInner() {
         <section ref={resultsRef} className="max-w-5xl mx-auto px-4 pb-20">
           {/* Score hero card */}
           <div className="bg-[#0d1525] border border-slate-800 rounded-2xl p-8 mb-8 flex flex-col sm:flex-row items-center gap-8">
-            <ScoreGauge score={result.overallScore} />
+            <ScoreGauge score={result.overallScore} lines={isScoringV2(result) ? ['Readiness', 'score'] : undefined} />
             <div className="text-center sm:text-left">
               <p className="text-xs font-mono text-slate-400 mb-1 truncate max-w-xs">
                 {scannedUrl}
               </p>
               <h2 className="text-2xl font-bold mb-2">{label}</h2>
+              <p className="text-sm text-slate-300 mb-2">{headlineName(result)}</p>
               <p className="text-slate-400 text-sm leading-relaxed max-w-md">
                 {result.summary}
               </p>
+              {!isScoringV2(result) && <p className="text-xs text-slate-400 mt-2 max-w-md">{LEGACY_MODEL_NOTE}</p>}
             </div>
             <div className="sm:ml-auto flex-shrink-0 flex flex-col gap-2 items-end">
               {scanId && (
@@ -316,20 +319,21 @@ function ScanPageInner() {
 
           {/* Category grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {CATEGORIES.map(({ key, label, icon }) => (
+            {categoriesFor(result).map(({ key, label, icon }) => (
               <CategoryCard
                 key={key}
                 categoryKey={key}
                 label={label}
                 icon={icon}
-                data={result.categories[key]}
+                data={result.categories[key]!}
                 isUnlocked={false}
                 fixHref={fix}
               />
             ))}
+            {result.delivery_signals && <DeliverySignalsPanel signals={result.delivery_signals} />}
           </div>
 
-          {/* Extraction Resilience — reported independently of the AEO score. */}
+          {/* Extraction Resilience — reported independently of the headline score. */}
           {result.extraction_resilience && (
             <div className="mt-6">
               <ExtractionResiliencePanel result={result.extraction_resilience} />

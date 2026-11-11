@@ -53,9 +53,12 @@ describe('public claims stay within what the scanner measures', () => {
   });
 
   it('performance is labelled an estimate, not a measurement', () => {
+    // Legacy rows only (scoring v2, 2026-11): new scans report delivery signals instead.
     const perf = CATEGORIES.find((c) => c.key === 'performance')!;
-    expect(perf.label).toMatch(/estimated/i);
-    expect(read('app/layout.tsx')).toMatch(/estimated performance/i);
+    expect(perf.label).toMatch(/AI-estimated/i);
+    expect(read('app/layout.tsx')).not.toMatch(/performance/i);
+    expect(read('app/layout.tsx')).toMatch(/Content and Structured Data Readiness Score/);
+    expect(read('components/DeliverySignalsPanel.tsx')).toMatch(/Not a speed measurement/);
   });
 });
 

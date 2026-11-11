@@ -3,11 +3,14 @@ import Anthropic from '@anthropic-ai/sdk';
 import {
   SCAN_SYSTEM_PROMPT,
   SCAN_PROMPT_VERSION,
+  SCORING_VERSION,
+  OVERALL_SCORE_BASIS,
   buildUserPrompt,
   computeOverallScore,
   ScanResult,
 } from '@/lib/scanPrompt';
 import { buildExtractionResilience } from '@/lib/extraction-resilience';
+import { buildDeliverySignals } from '@/lib/delivery-signals';
 import { resolveStudyAuth, buildStudyEnvelope } from '@/lib/study';
 import { logScanLead } from '@/lib/supabase/scanLeads';
 import { saveScanResult } from '@/lib/supabase/scanResults';
@@ -110,6 +113,7 @@ export async function POST(req: NextRequest) {
         controller.enqueue(encode({ stage: 'fetching', message: 'Fetching page content...' }));
 
         let html = '';
+        let pageHeaders: Headers = new Headers();
         try {
           const fetchRes = await safeFetch(normalizedUrl, {
             headers: {
@@ -128,6 +132,7 @@ export async function POST(req: NextRequest) {
             return;
           }
           html = await fetchRes.text();
+          pageHeaders = fetchRes.headers;
         } catch (e) {
           controller.enqueue(encode({
             stage: 'error',
@@ -174,7 +179,7 @@ export async function POST(req: NextRequest) {
           response.content.find((b) => b.type === 'text')?.text ?? '';
 
         // Stage 3 — scoring
-        controller.enqueue(encode({ stage: 'scoring', message: 'Calculating AEO score...' }));
+        controller.enqueue(encode({ stage: 'scoring', message: 'Calculating readiness score...' }));
 
         let result: ScanResult;
         try {
@@ -183,10 +188,10 @@ export async function POST(req: NextRequest) {
             .replace(/```\s*/g, '')
             .trim();
           result = JSON.parse(cleaned) as ScanResult;
-          // Shape guard: the recompute below reads these three scores. A model
+          // Shape guard: the recompute below reads these scores. A model
           // response that parses but lacks them is a failed analysis, not a
           // server error — surface it as such rather than throwing deeper in.
-          for (const key of ['contentQuality', 'schemaMarkup', 'performance', 'accessibility'] as const) {
+          for (const key of ['contentQuality', 'schemaMarkup', 'accessibility'] as const) {
             if (typeof result?.categories?.[key]?.score !== 'number') {
               throw new Error(`missing categories.${key}.score`);
             }
@@ -202,15 +207,25 @@ export async function POST(req: NextRequest) {
         }
 
         // The model's overallScore is not trusted: it is recomputed from the
-        // content/schema/performance mean. Accessibility signals (AI-judged from
+        // content/schema mean (scoring v2). Accessibility signals (AI-judged from
         // static HTML) are reported as signals only: any number the model returns
         // is discarded and no accessibility score is stored (2026-11-11).
+        // Performance cannot be assessed from HTML: the model's performance
+        // category is discarded and deterministic page delivery signals, read
+        // from the raw HTML and response headers, are reported instead.
         result.categories.accessibility.score = null;
+        delete result.categories.performance;
         result.overallScore = computeOverallScore(result.categories);
+        try {
+          result.delivery_signals = buildDeliverySignals(html, pageHeaders);
+        } catch (signalsErr) {
+          console.error('[scan] delivery signals failed (non-fatal):', signalsErr);
+        }
         result.scan_meta = {
           prompt_version: SCAN_PROMPT_VERSION,
           model: SCAN_MODEL,
-          overall_score_basis: 'content_schema_performance_mean',
+          overall_score_basis: OVERALL_SCORE_BASIS,
+          scoring_version: SCORING_VERSION,
         };
 
         // Extraction Resilience — fully deterministic, no model call, computed

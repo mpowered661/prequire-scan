@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   scoreBand, bandLabel, scoreTone, scoreLabel,
   accessibilitySummary, accessibilitySummaryText, ACCESSIBILITY_DISCLAIMER,
+  headlineName, isScoringV2, categoriesFor, LEGACY_MODEL_NOTE,
 } from './scanUtils';
 import { fixHref, FIX_REQUEST_EMAIL } from './fixLink';
 
@@ -77,5 +78,38 @@ describe('fix link preserves scan context', () => {
 
   it('degrades to a generic subject for an unparseable url', () => {
     expect(parse(fixHref({ url: '::::' })).subject).toBe('Fix the gaps on my site');
+  });
+});
+
+// Scoring v2 (2026-11): each stored result renders under the model that scored it.
+describe('scoring version rendering', () => {
+  const cat = { score: 70, checks: [], recommendations: [] };
+  const a11y = { score: null, checks: [], recommendations: [] };
+  const v2 = { scan_meta: { prompt_version: '2026-08', model: 'm', overall_score_basis: 'content_schema_mean' as const, scoring_version: '2026-11-v2' as const },
+    categories: { contentQuality: cat, schemaMarkup: cat, accessibility: a11y } };
+  const legacy = { scan_meta: { prompt_version: '2026-08', model: 'm', overall_score_basis: 'content_schema_performance_mean' as const },
+    categories: { contentQuality: cat, schemaMarkup: cat, performance: cat, accessibility: a11y } };
+  const unstamped = { scan_meta: undefined, categories: legacy.categories };
+
+  it('names the v2 headline for what it measures', () => {
+    expect(headlineName(v2)).toBe('Content and Structured Data Readiness Score');
+    expect(isScoringV2(v2)).toBe(true);
+  });
+
+  it('keeps the earlier name for legacy and unstamped rows, with a model note', () => {
+    for (const r of [legacy, unstamped]) {
+      expect(isScoringV2(r)).toBe(false);
+      expect(headlineName(r)).toBe('Citation readiness');
+      expect(LEGACY_MODEL_NOTE).toMatch(/earlier scoring model/i);
+      expect(LEGACY_MODEL_NOTE).toMatch(/AI-estimated performance/);
+      expect(LEGACY_MODEL_NOTE).toMatch(/not directly comparable/i);
+    }
+  });
+
+  it('shows the performance card only for rows that have one, labelled as an AI estimate', () => {
+    expect(categoriesFor(v2).map((c) => c.key)).toEqual(['contentQuality', 'schemaMarkup', 'accessibility']);
+    const legacyCats = categoriesFor(legacy);
+    expect(legacyCats.map((c) => c.key)).toEqual(['contentQuality', 'schemaMarkup', 'performance', 'accessibility']);
+    expect(legacyCats.find((c) => c.key === 'performance')!.label).toMatch(/AI-estimated/);
   });
 });

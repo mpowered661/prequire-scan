@@ -36,21 +36,34 @@ function categories(
 // Gate 1 (scanner-audit-addendum-2026-08-06): inferred accessibility values
 // must not affect the overall score, and unverifiable checks must be reported
 // as not_assessable rather than scored.
+// Scoring v2 (2026-11): the headline is the Content and Structured Data Readiness Score, the
+// mean of content and schema. The AI-inferred performance number is not part of it.
 describe('computeOverallScore', () => {
-  it('is the mean of content, schema, and performance', () => {
-    expect(computeOverallScore(categories(90, 60, 30, 0))).toBe(60);
+  it('is the mean of content and schema', () => {
+    expect(computeOverallScore(categories(90, 60, 30, 0))).toBe(75);
   });
 
-  it('ignores the accessibility score entirely', () => {
-    const withZeroA11y = computeOverallScore(categories(80, 80, 80, 0));
-    const withPerfectA11y = computeOverallScore(categories(80, 80, 80, 100));
-    expect(withZeroA11y).toBe(withPerfectA11y);
-    expect(withZeroA11y).toBe(80);
+  it('ignores performance and accessibility entirely', () => {
+    expect(computeOverallScore(categories(80, 80, 0, 0))).toBe(computeOverallScore(categories(80, 80, 100, 100)));
+    expect(computeOverallScore(categories(80, 80, 0, 0))).toBe(80);
+    const { performance: _p, ...noPerf } = categories(80, 80, 0, 0);
+    expect(computeOverallScore(noPerf)).toBe(80);
   });
 
   it('rounds to the nearest whole number', () => {
-    expect(computeOverallScore(categories(70, 70, 71, 50))).toBe(70); // 70.33 → 70
-    expect(computeOverallScore(categories(70, 71, 71, 50))).toBe(71); // 70.67 → 71
+    expect(computeOverallScore(categories(70, 71, 0, 50))).toBe(71); // 70.5 → 71
+    expect(computeOverallScore(categories(70, 70, 0, 50))).toBe(70);
+  });
+
+  it('matches the before/after examples in the proposal', () => {
+    expect(computeOverallScore(categories(78, 92, 75, 0))).toBe(85); // prequire.ai, was 82
+    expect(computeOverallScore(categories(78, 92, 72, 0))).toBe(85); // page fixture, was 81
+    expect(computeOverallScore(categories(55, 65, 75, 0))).toBe(60); // unit fixture, was 65
+  });
+
+  it('stamps the v2 scoring version and basis', () => {
+    expect(scanPrompt.SCORING_VERSION).toBe('2026-11-v2');
+    expect(scanPrompt.OVERALL_SCORE_BASIS).toBe('content_schema_mean');
   });
 
   it('is deterministic', () => {

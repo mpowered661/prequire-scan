@@ -1,8 +1,17 @@
 import type { ExtractionResilienceResult } from '@/lib/extraction-resilience/types';
+import type { DeliverySignals } from '@/lib/delivery-signals';
 
-// Bump when the system prompt, check set, or scoring basis changes — stored
-// results stamp this so any score can say what produced it.
+// Bump when the system prompt or check set changes — stored results stamp this
+// so any score can say what produced it.
 export const SCAN_PROMPT_VERSION = '2026-08';
+
+// Scoring v2 (2026-11): the headline is the Content and Structured Data Readiness
+// Score, the mean of content and schema. Performance is no longer an AI-inferred
+// score; page delivery signals are reported instead. Stored results are never
+// recomputed: rows without scoring_version render under the earlier model.
+export const SCORING_VERSION = '2026-11-v2';
+export const OVERALL_SCORE_BASIS = 'content_schema_mean';
+export const LEGACY_OVERALL_SCORE_BASIS = 'content_schema_performance_mean';
 
 export interface CheckItem {
   label: string;
@@ -28,10 +37,11 @@ export interface AccessibilityCategory extends Omit<CategoryResult, 'score'> {
 export interface ScanMeta {
   prompt_version: string;
   model: string;
-  // overallScore is computed server-side from contentQuality, schemaMarkup, and
-  // performance only. Accessibility signals are LLM-judged from static HTML and
-  // are excluded from the overall score.
-  overall_score_basis: 'content_schema_performance_mean';
+  // How overallScore was computed. v2 rows: mean of contentQuality and schemaMarkup.
+  // Legacy rows: mean of contentQuality, schemaMarkup and the AI-inferred performance
+  // score. Accessibility signals were excluded under both.
+  overall_score_basis: typeof OVERALL_SCORE_BASIS | typeof LEGACY_OVERALL_SCORE_BASIS;
+  scoring_version?: typeof SCORING_VERSION; // absent on rows scored before v2
 }
 
 export interface ScanResult {
@@ -39,31 +49,29 @@ export interface ScanResult {
   categories: {
     contentQuality: CategoryResult;
     schemaMarkup: CategoryResult;
-    performance: CategoryResult;
+    // Legacy rows only: the AI-estimated performance category. v2 rows omit it and
+    // carry delivery_signals instead.
+    performance?: CategoryResult;
     accessibility: AccessibilityCategory;
   };
+  delivery_signals?: DeliverySignals;
   summary: string; // 1-sentence overall
   // Optional: results stored before 2026-08 predate version stamping.
   scan_meta?: ScanMeta;
   // Extraction Resilience — an independent, fully deterministic result that
   // asks whether important meaning survives machine extraction. Deliberately a
   // sibling of `categories`, not a member: computeOverallScore() reads only
-  // contentQuality, schemaMarkup, and performance, so this cannot move the
-  // headline AEO score. Optional because it is computed non-fatally and
-  // because rows stored before it existed do not carry it.
+  // contentQuality and schemaMarkup, so this cannot move the headline score.
+  // Optional because it is computed non-fatally and because rows stored before
+  // it existed do not carry it.
   extraction_resilience?: ExtractionResilienceResult;
 }
 
-// Server-side overall score: mean of the three categories whose inputs the
-// model actually receives in full. Accessibility is excluded — its checks are
-// judged from static HTML only and must not move the headline number.
-export function computeOverallScore(categories: ScanResult['categories']): number {
-  const scores = [
-    categories.contentQuality.score,
-    categories.schemaMarkup.score,
-    categories.performance.score,
-  ];
-  return Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+// Server-side headline score (v2): mean of content and schema. Performance is not
+// assessable from HTML and accessibility is judged from static HTML only, so
+// neither moves the headline number.
+export function computeOverallScore(categories: Pick<ScanResult['categories'], 'contentQuality' | 'schemaMarkup'>): number {
+  return Math.round((categories.contentQuality.score + categories.schemaMarkup.score) / 2);
 }
 
 export const SCAN_SYSTEM_PROMPT = `You are an AEO (Answer Engine Optimization) expert analyst. When given a URL and its HTML content, you analyze the page for AI answer engine readiness and return a structured JSON audit.

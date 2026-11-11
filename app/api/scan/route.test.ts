@@ -38,9 +38,9 @@ vi.mock('@/lib/scanBudget', () => ({ claimPaidScan: claimMock, findRecentScan: f
 
 import { POST } from './route';
 
-// Contract-valid ScanResult fixture: the route's shape guard requires all four
-// category scores, and overallScore is recomputed server-side as the mean of
-// content/schema/performance (accessibility excluded) → (70+80+90)/3 = 80.
+// Contract-valid ScanResult fixture. overallScore is recomputed server-side as the
+// mean of content and schema (scoring v2) → (70+80)/2 = 75. The model still returns
+// a performance category; the route drops it and reports delivery signals instead.
 const cat = (score: number) => ({ score, checks: [], recommendations: [] });
 const a11yCheck = (status: string) => ({ label: 'x', status, detail: '' });
 const SCAN_RESULT = {
@@ -62,7 +62,7 @@ const SCAN_RESULT = {
     },
   },
 };
-const EXPECTED_OVERALL = 80;
+const EXPECTED_OVERALL = 75;
 const EXPECTED_A11Y = null; // accessibility is never scored (2026-11-11)
 
 /** Minimal stand-in for the only two NextRequest members the route touches. */
@@ -156,7 +156,8 @@ describe('POST /api/scan — lead logging is non-fatal', () => {
     expect(result.categories.accessibility.score).toBe(EXPECTED_A11Y);
     expect(result.overallScore).toBe(EXPECTED_OVERALL);
     expect(result.scan_meta).toMatchObject({
-      overall_score_basis: 'content_schema_performance_mean',
+      overall_score_basis: 'content_schema_mean',
+      scoring_version: '2026-11-v2',
     });
   });
 
@@ -207,7 +208,7 @@ describe('POST /api/scan — lead logging is non-fatal', () => {
     expect(result.overallScore).toBe(EXPECTED_OVERALL);
     expect(result.categories.contentQuality).toEqual(SCAN_RESULT.categories.contentQuality);
     expect(result.categories.schemaMarkup).toEqual(SCAN_RESULT.categories.schemaMarkup);
-    expect(result.categories.performance).toEqual(SCAN_RESULT.categories.performance);
+    expect(result.categories.performance).toBeUndefined();
     expect(result.categories.accessibility.score).toBe(EXPECTED_A11Y);
   });
 
@@ -267,6 +268,47 @@ describe('POST /api/scan — lead logging is non-fatal', () => {
     expect(logScanLeadMock).toHaveBeenCalledWith(
       expect.objectContaining({ utm_content: 'variant-b', utm_term: 'dental seo wichita' }),
     );
+  });
+});
+
+describe('POST /api/scan — scoring v2: delivery signals replace AI-estimated performance', () => {
+  it('drops the model performance category and reports signals from the served page', async () => {
+    logScanLeadMock.mockResolvedValue({ ok: true });
+    safeFetchMock.mockResolvedValueOnce(new Response(
+      '<html><head><link rel="stylesheet" href="/a.css"><script src="/b.js"></script></head>' +
+        '<body><img src="/x.png" alt=""></body></html>',
+      { status: 200, headers: { 'content-encoding': 'gzip', 'cache-control': 'max-age=60' } },
+    ));
+    const events = await readEvents(await POST(makeRequest({ url: 'example.com' })));
+    const result = (events.find((e) => e.stage === 'complete')!.data as {
+      result: { overallScore: number; categories: Record<string, unknown>; delivery_signals?: Record<string, unknown> };
+    }).result;
+    expect(result.categories.performance).toBeUndefined();
+    expect(result.overallScore).toBe(EXPECTED_OVERALL);
+    expect(result.delivery_signals).toMatchObject({
+      compression: 'gzip',
+      cache_control: 'max-age=60',
+      render_blocking_stylesheets: 1,
+      render_blocking_scripts: 1,
+      images_total: 1,
+      images_missing_dimensions: 1,
+    });
+    expect(saveScanResultMock).toHaveBeenCalledWith(expect.objectContaining({ overall_score: EXPECTED_OVERALL }));
+  });
+
+  it('completes when the model omits the performance category', async () => {
+    logScanLeadMock.mockResolvedValue({ ok: true });
+    const { performance: _p, ...cats } = SCAN_RESULT.categories;
+    createMock.mockResolvedValueOnce({ content: [{ type: 'text', text: JSON.stringify({ ...SCAN_RESULT, categories: cats }) }], stop_reason: 'end_turn' });
+    const events = await readEvents(await POST(makeRequest({ url: 'example.com' })));
+    expect(events.map((e) => e.stage)).not.toContain('error');
+  });
+
+  it('returns a reused legacy result exactly as stored: never recomputed', async () => {
+    const legacy = { ...SCAN_RESULT, overallScore: 80, scan_meta: { prompt_version: '2026-08', model: 'm', overall_score_basis: 'content_schema_performance_mean' } };
+    findRecentMock.mockResolvedValueOnce({ scan_id: 'old-1', result: legacy });
+    const events = await readEvents(await POST(makeRequest({ url: 'example.com' })));
+    expect((events.find((e) => e.stage === 'complete')!.data as { result: unknown }).result).toEqual(legacy);
   });
 });
 

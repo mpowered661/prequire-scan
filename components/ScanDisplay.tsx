@@ -13,8 +13,10 @@ import {
 export { CATEGORIES, scoreLabel } from '@/lib/scanUtils';
 
 // This gauge shows the citation scan's score. It is not the overall AEO score,
-// which also needs verified crawler visibility, so it is labelled for what it is.
-export function ScoreGauge({ score }: { score: number }) {
+// which also needs verified crawler visibility, so it is labelled for what it is:
+// "Citation readiness" on legacy rows, "Readiness score" on v2 rows (the full name
+// is shown beside the gauge).
+export function ScoreGauge({ score, lines = ['Citation', 'readiness'] }: { score: number; lines?: [string, string] }) {
   const radius = 54;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (score / 100) * circumference;
@@ -45,9 +47,9 @@ export function ScoreGauge({ score }: { score: number }) {
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span className="text-4xl font-bold text-white">{score}</span>
         <span className="text-[10px] leading-tight text-slate-400 uppercase tracking-wider text-center">
-          Citation
+          {lines[0]}
           <br />
-          readiness
+          {lines[1]}
         </span>
       </div>
     </div>

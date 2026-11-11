@@ -1,4 +1,4 @@
-import type { ScanResult } from './scanPrompt';
+import { OVERALL_SCORE_BASIS, type ScanResult } from './scanPrompt';
 
 export const CATEGORIES: {
   key: keyof ScanResult['categories'];
@@ -7,12 +7,31 @@ export const CATEGORIES: {
 }[] = [
   { key: 'contentQuality', label: 'Content Quality', icon: '📝' },
   { key: 'schemaMarkup', label: 'Schema Markup', icon: '🏗️' },
-  { key: 'performance', label: 'Performance (estimated from HTML)', icon: '⚡' },
-  // Static-HTML signals only; not scored into the overall AEO score and not a
+  // Legacy rows only (scored before v2): the AI-estimated performance category.
+  { key: 'performance', label: 'Performance (AI-estimated from HTML, earlier model)', icon: '⚡' },
+  // Static-HTML signals only; not scored into the headline score and not a
   // WCAG/compliance assessment. Contrast and keyboard checks are reported as
   // not assessable (they require a rendered-page audit).
   { key: 'accessibility', label: 'Accessibility Signals (static HTML)', icon: '♿' },
 ];
+
+// Scoring v2 (2026-11). Each stored result renders under the model that scored it;
+// nothing is recomputed. Rows without the v2 basis (including unstamped rows) are legacy.
+export function isScoringV2(result: Pick<ScanResult, 'scan_meta'>): boolean {
+  return result.scan_meta?.overall_score_basis === OVERALL_SCORE_BASIS;
+}
+
+export function headlineName(result: Pick<ScanResult, 'scan_meta'>): string {
+  return isScoringV2(result) ? 'Content and Structured Data Readiness Score' : 'Citation readiness';
+}
+
+export const LEGACY_MODEL_NOTE =
+  'Scored with the earlier scoring model, which averaged content, schema and an AI-estimated performance score. Not directly comparable with newer scans.';
+
+// The categories a stored result actually has: v2 rows have no performance category.
+export function categoriesFor(result: Pick<ScanResult, 'categories'>) {
+  return CATEGORIES.filter((c) => result.categories[c.key] !== undefined);
+}
 
 export function scoreLabel(score: number): string {
   return score >= 70

@@ -15,6 +15,8 @@ import {
   accessibilitySummary,
   accessibilitySummaryText,
   ACCESSIBILITY_DISCLAIMER,
+  headlineName,
+  isScoringV2,
 } from '@/lib/scanUtils';
 import { track } from '@/lib/track';
 import { requestHomepageReport, type ReportRequestOutcome } from '@/lib/reportQueue';
@@ -223,6 +225,8 @@ function OverviewPageInner() {
   // verified coverage; otherwise the citation score is presented on its own.
   const combinedScore = visView && citScore !== null ? overallScore(visView, citScore) : null;
   const citationOnly = visView !== null && citScore !== null && combinedScore === null;
+  // Name of the scan's headline measure, by the scoring version that produced it.
+  const citName = cit.status === 'done' ? headlineName(cit.result) : 'Citation readiness';
 
   // Show a note on citation card only for blocks that were actually observed.
   const visBlocked = visView !== null && visView.state !== 'legacy' && visView.simulated.blocked > 0;
@@ -246,7 +250,7 @@ function OverviewPageInner() {
           {(combinedScore !== null || (citationOnly && citScore !== null)) && (
             <div className="flex items-center gap-2">
               <span className="text-xs font-mono text-slate-400 uppercase tracking-wider">
-                {combinedScore !== null ? 'Prequire AEO Score' : 'Citation readiness'}
+                {combinedScore !== null ? 'Prequire AEO Score' : citName}
               </span>
               <span className={`text-xl font-bold font-mono ${scoreColor(combinedScore ?? citScore ?? 0)}`}>
                 {combinedScore ?? citScore}
@@ -279,7 +283,7 @@ function OverviewPageInner() {
               </p>
               <p className="text-sm text-slate-400 mt-0.5">Prequire AEO Score</p>
               <p className="text-xs text-slate-400 mt-1">
-                50/50 average of Visibility + Citation
+                50/50 average of Visibility + {cit.status === 'done' && isScoringV2(cit.result) ? 'Content and Structured Data Readiness' : 'Citation'}
                 {visView && visView.state === 'sufficient' &&
                   ` · visibility based on ${visView.simulated.determinable} of ${visView.simulated.total} simulated crawler requests`}
               </p>
@@ -297,7 +301,7 @@ function OverviewPageInner() {
             </div>
             <div>
               <p className={`text-lg font-semibold ${scoreColor(citScore)}`}>{scoreLabel(citScore)}</p>
-              <p className="text-sm text-slate-300 mt-0.5">Citation readiness</p>
+              <p className="text-sm text-slate-300 mt-0.5">{citName}</p>
               <p className="text-xs text-slate-400 mt-1">
                 No overall AEO score: AI crawler access could not be verified
                 {visView.state !== 'legacy' &&
@@ -485,7 +489,7 @@ function OverviewPageInner() {
                       const labels: Record<string, string> = {
                         contentQuality: 'Content Quality',
                         schemaMarkup: 'Schema Markup',
-                        performance: 'Performance',
+                        performance: 'Performance (AI-estimated, earlier model)',
                         accessibility: 'Accessibility signals (static HTML)',
                       };
                       if (key === 'accessibility') {
@@ -515,6 +519,12 @@ function OverviewPageInner() {
                         </div>
                       );
                     }
+                  )}
+                  {cit.result.delivery_signals && (
+                    <div className="flex items-start gap-3">
+                      <span className="text-xs text-slate-400 w-32 shrink-0">Page delivery signals</span>
+                      <span className="text-xs text-slate-300">Shown in the full report · not scored</span>
+                    </div>
                   )}
                 </div>
 
