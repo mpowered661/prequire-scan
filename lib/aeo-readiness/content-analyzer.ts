@@ -28,8 +28,14 @@ export function stripHtml(html: string): string {
     .trim();
 }
 
+// Cloudflare's passive JavaScript Detections script is injected into normal, fully rendered
+// pages (for humans and verified bots alike). Its path contains "challenge-platform" but it is
+// not a challenge, so it is removed before matching. A real challenge page still matches through
+// its other markers (the orchestrator path, "_cf_chl", "just a moment").
+const PASSIVE_CF_SCRIPT_PATH = '/cdn-cgi/challenge-platform/scripts/jsd/';
+
 function detectJsChallenge(body: string): { detected: boolean; indicators: string[] } {
-  const lower = body.toLowerCase();
+  const lower = body.toLowerCase().replaceAll(PASSIVE_CF_SCRIPT_PATH, '');
   const found = JS_CHALLENGE_INDICATORS.filter((indicator) =>
     lower.includes(indicator),
   );
