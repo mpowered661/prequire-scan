@@ -2,8 +2,7 @@
 
 import { useState, useRef, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-
-const PASSTHROUGH = ['email', 'name', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as const;
+import { PASSTHROUGH, stripEmailFromAddressBar } from '@/lib/urlPrivacy';
 
 function EntryPageInner() {
   const router       = useRouter();
@@ -21,6 +20,7 @@ function EntryPageInner() {
   }
 
   useEffect(() => {
+    stripEmailFromAddressBar();
     if (autoRanRef.current) return;
     const paramUrl = searchParams.get('url') ?? '';
     if (!paramUrl.trim()) return;

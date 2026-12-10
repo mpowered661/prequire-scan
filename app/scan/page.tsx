@@ -10,6 +10,7 @@ import { CATEGORIES, scoreLabel, scoreBand } from '@/lib/scanUtils';
 import { track } from '@/lib/track';
 import { FixGapsLink } from '@/components/FixGapsLink';
 import { fixHref } from '@/lib/fixLink';
+import { stripEmailFromAddressBar } from '@/lib/urlPrivacy';
 
 // ── Streaming progress ───────────────────────────────────────
 const STAGES = [
@@ -72,8 +73,6 @@ function ScanProgress({ stage, message }: { stage: StageKey | null; message: str
 function ScanPageInner() {
   const searchParams = useSearchParams();
   const initialUrl = searchParams.get('url') ?? '';
-  const pubEmail    = searchParams.get('email') ?? '';
-  const pubName     = searchParams.get('name')  ?? '';
   const [url, setUrl] = useState(initialUrl);
   const [loading, setLoading] = useState(!!initialUrl.trim());
   const [error, setError] = useState('');
@@ -105,11 +104,8 @@ function ScanPageInner() {
       const res = await fetch('/api/scan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        // email (when the landing passed one) persists with the scan so account
-        // signup can import "your scan" automatically (Sprint 2 first-run).
         body: JSON.stringify({
           url: urlStr.trim(),
-          ...(pubEmail ? { email: pubEmail } : {}),
           ...utmParams,
         }),
       });
@@ -163,22 +159,6 @@ function ScanPageInner() {
               () => resultsRef.current?.scrollIntoView({ behavior: 'smooth' }),
               300
             );
-            // Queue the audit email. scan_id ties the email to THIS completed
-            // scan so the emailed report is the exact result shown on screen
-            // (Sprint 1 T4) — without it the cron re-scans with a second engine
-            // and the emailed score can contradict the on-screen one.
-            if (pubEmail) {
-              fetch('https://app.prequire.ai/api/audit/public-audit.php', {
-                method:  'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body:    JSON.stringify({
-                  url: payload.url,
-                  email: pubEmail,
-                  name: pubName,
-                  scan_id: payload.scan_id ?? null,
-                }),
-              }).catch(() => {});
-            }
             return;
           }
 
@@ -198,6 +178,8 @@ function ScanPageInner() {
     if (!url.trim()) return;
     await runScan(url);
   }
+
+  useEffect(() => { stripEmailFromAddressBar(); }, []);
 
   useEffect(() => {
     if (autoRanRef.current) return;
@@ -295,10 +277,9 @@ function ScanPageInner() {
             </div>
           </div>
 
-          {/* Optional email capture — result above is fully visible either way.
-              Landing-page visitors who already supplied an email get the report
-              queued automatically (existing flow) and never see this form. */}
-          {!pubEmail && (
+          {/* Optional email capture — result above is fully visible either way. Every visitor
+              confirms here before any report is sent (T20 option A: no email in URLs). */}
+          {(
             <div className="mb-8">
               <EmailReportForm
                 url={scannedUrl}

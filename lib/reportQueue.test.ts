@@ -78,25 +78,21 @@ describe('requestHomepageReport', () => {
 
 // Regression pin for the 2026-11-09 defect: a homepage visitor arrives at
 // /overview with ?email=, the email form is hidden, and nothing queued the report.
-describe('/overview requests the emailed report for visitors who arrived with an email', () => {
+// Owner decision 2026-12-09 (T20 option A) replaced the automatic homepage report request: a visitor's
+// email no longer arrives in the URL, and every report is sent only from the consented form on the page.
+describe('/overview sends a report only from the consented form', () => {
   const src = readFileSync(path.join(process.cwd(), 'app/overview/page.tsx'), 'utf8');
+  const form = readFileSync(path.join(process.cwd(), 'components/EmailReportForm.tsx'), 'utf8');
 
-  it('calls requestHomepageReport with the email param and the on-screen scan', () => {
-    expect(src).toMatch(/import \{[^}]*requestHomepageReport[^}]*\} from '@\/lib\/reportQueue'/);
-    expect(src).toMatch(/requestHomepageReport\(\{\s*email: homepageEmail/);
-    expect(src).toMatch(/scanId: cit\.scanId/);
+  it('shows the email form to every visitor once the scan is done', () => {
+    expect(src).toMatch(/cit\.status === 'done' && \(\s*<EmailReportForm/);
   });
 
-  it('requests at most once per page load, with an explicit retry', () => {
-    expect(src).toMatch(/reportRequested\.current = true/);
-    expect(src).toMatch(/Try again/);
+  it('makes no automatic report request', () => {
+    expect(src).not.toMatch(/requestHomepageReport|homepageEmail|reportRequested/);
   });
 
-  it('announces the outcome in a polite live region', () => {
-    expect(src).toMatch(/role="status"/);
-  });
-
-  it('still hides the second email prompt for those visitors', () => {
-    expect(src).toMatch(/cit\.status === 'done' && !searchParams\.get\('email'\)/);
+  it('the form announces its outcome in a status region', () => {
+    expect(form).toMatch(/role="status"/);
   });
 });
