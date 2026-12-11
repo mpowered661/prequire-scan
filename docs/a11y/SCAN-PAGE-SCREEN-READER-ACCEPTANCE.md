@@ -13,7 +13,7 @@ The automated gate is not acceptance. A person must run the steps below with NVD
 
 ## Known item for the reviewer to judge
 
-The email field's label ("Email address for your report") is visually hidden (`sr-only`). Screen readers announce it; sighted users see the placeholder `you@company.com` and the surrounding heading. axe passes it. PR #10 (`fix/scan-ci-and-email-label`, open) already makes this label visible and adds the consent text to the error description; it does not touch the files this branch changes. Run step 7 after both are merged.
+The email field's label ("Email address for your report") is now visible (not `sr-only`), as of PR #10, which is merged. The input is tied to it with `<label htmlFor="report-email">`, and `aria-describedby` points to the consent text (and to the error text when there is one). Confirm in step 7 that the label, the consent text and any error are announced.
 
 ## Steps (record pass/fail and what was announced)
 
