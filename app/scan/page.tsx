@@ -240,7 +240,7 @@ function ScanPageInner() {
           </button>
         </form>
 
-        {error && <p className="mt-4 text-red-400 text-sm">{error}</p>}
+        {error && <p role="alert" className="mt-4 text-red-400 text-sm">{error}</p>}
 
         {loading && (
           <ScanProgress stage={streamStage} message={streamMessage} />
