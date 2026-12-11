@@ -68,6 +68,27 @@ describe('analyzeContentDelivery', () => {
     expect(result.js_challenge_detected).toBe(false);
     expect(result.challenge_indicators).toHaveLength(0);
   });
+
+  // Regression (prequire.ai self-scan 2026-12-08): Cloudflare's passive JavaScript Detections
+  // script (/cdn-cgi/challenge-platform/scripts/jsd/main.js) is injected into normal, fully
+  // rendered pages. It is not a challenge, and must not make every crawler "undeterminable".
+  it('does not treat the passive Cloudflare JS Detections script as a challenge', () => {
+    const result = analyzeContentDelivery(fixture('cloudflare-passive-jsd.html'));
+    expect(result.js_challenge_detected).toBe(false);
+    expect(result.challenge_indicators).toHaveLength(0);
+    expect(result.status).toBe('ok');
+    expect(result.content_appears_rendered).toBe(true);
+  });
+
+  it('still detects a real Cloudflare challenge that loads the challenge orchestrator', () => {
+    const html =
+      '<html><head><title>Example</title></head><body><div>Verifying</div>' +
+      '<script src="/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1?ray=abc"></script></body></html>';
+    const result = analyzeContentDelivery(html);
+    expect(result.js_challenge_detected).toBe(true);
+    expect(result.status).toBe('js_challenge');
+    expect(result.challenge_indicators).toContain('challenge-platform');
+  });
 });
 
 describe('analyzeMetaTags', () => {
