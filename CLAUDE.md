@@ -60,3 +60,21 @@ anon policy still allows full table enumeration. Deny at DB layer, filter at API
 
 **Note:** `aeo_readiness_checks` (migration 003) was built correctly with RLS enabled
 from day one. Use that table as the pattern when hardening these two.
+
+## Operating Rules (Dec 2026)
+
+- Work one GitHub issue or PR at a time. The Jan 11 Prequire launch takes
+  priority over internal tooling.
+- Read `ai-team/playbook.md` in `mpowered661/mpowered-os` for standing
+  decisions. Never edit it without David's yes.
+- Decide reversible code, naming, formatting, test, and minor copy choices on
+  your own, and note assumptions in the PR.
+- Stop and comment on the PR/issue before any of the following:
+  - merging to main
+  - database migrations
+  - outreach/sending code while the December outreach hold is active
+  - auth, security, or Cloudflare changes
+  - spend
+  - touching `.env` or secrets
+- Use only four-stage status words: written, merged, deployed, verified, or
+  not done. Include repo, branch, commit SHA, and test output in every PR.
