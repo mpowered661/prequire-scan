@@ -4,9 +4,9 @@ This script is for a person to run. The automated gate below is evidence, not ac
 
 ## What the automated gate showed
 
-Gate run on branch `fix/no-email-in-url-visible-label`, 2026-12-11. Full output is in `SCAN-PAGE-A11Y-GATE.json`; the script is `scan-page-gate.mjs`. It ran against a local dev server, with synthetic API responses and no outside requests.
+Gate rerun on branch `fix/no-email-in-url-visible-label`, 2026-12-11, after the URL-label, scan-status and share-link fixes. Full output is in `SCAN-PAGE-A11Y-GATE.json`; the script is `scan-page-gate.mjs`. It ran against a local dev server (`next dev --webpack`), with synthetic API responses and no outside requests. The dev server's own log showed no `/api/` request during the run (the gate now checks this; a positive-control probe confirmed the log records such requests).
 
-- **States covered: 36.** Each of these nine states was run in light and dark, at both 1280 px and 390 px:
+- **States covered: 54.** Each of these nine states was run in light, dark and forced colours, at both 1280 px and 390 px, all with `prefers-reduced-motion: reduce`:
   - empty
   - scanning
   - scan error
@@ -16,33 +16,34 @@ Gate run on branch `fix/no-email-in-url-visible-label`, 2026-12-11. Full output 
   - email: done
   - email: server error
   - email: delivery failed
-- **axe-core** (WCAG 2.0, 2.1 and 2.2, levels A and AA): 0 critical or serious violations, and 0 of any other impact.
+- **axe-core** (WCAG 2.0, 2.1 and 2.2, levels A and AA): 0 critical or serious violations, and 0 of any other impact, in light and dark. Under forced colours axe's `color-contrast` rule is reported separately, not counted: axe pairs the author's text colour with the forced background (for example `#f1f5f9` on `#ffffff`), while Chromium actually paints system colours (black or dark blue text on white, recorded per state in the JSON). Every other axe rule: 0 violations under forced colours too.
 - **Headings and layout.** Every state has exactly one `h1` and no skipped heading levels. Nothing scrolls horizontally at 390 px.
-- **Keyboard.** The skip link is the first stop in every state. Every Tab stop shows a focus indicator. The screenshots are in `scan-gate-shots/`, for every scheme and width.
+- **Keyboard.** The skip link is the first stop in every state. Every Tab stop shows a focus indicator. Under forced colours every stop draws an outline (the URL and email fields now keep a 2px outline there; before, their only focus cue was a border colour that forced colours repaint). The screenshots are in `scan-gate-shots/`, for every scheme and width.
 - **Results tab order:**
   1. skip link
   2. URL field
   3. Scan Page
-  4. Share this report
+  4. Share this report (opens in a new tab)
   5. Fix these gaps
   6. email field
   7. Email my report
   8. updates checkbox
   9. Ask Prequire to fix these gaps
+- **URL field label.** "Page URL to scan" is visible above the URL field and is its label in all 54 states. After a failed scan the field is also described by the error text (`aria-describedby="scan-url-error"`). See `scan-gate-shots/scan-*-results-01.png`.
 - **Email field label.** "Email address for your report" is now visible in every state that shows the form. See `scan-gate-shots/scan-*-email-form.png`.
-- **Live regions.**
+- **Live regions.** The gate logs every text change in a status or alert region, in order.
+  - Scan start, polite `role="status"`: "Scan started. Results will be announced when ready." The stage messages (fetching, analysing, scoring) are shown on screen only and are not announced.
+  - Scan done, the same status region: "Scan complete. Score 64 out of 100. Results are below." (64 is the synthetic score). Focus then moves to the results heading (the score label, an `h2`), which the page already scrolled to.
+  - Scan error, `role="alert"`: the server's message. The status region is cleared, so the error is not paired with a stale "Scan started".
   - Email errors use `role="alert"`; email confirmations use `role="status"`.
-  - The scan error now uses `role="alert"`. It had no live region before this branch.
 - **Privacy.** A legacy `?email=` link is removed from the address bar and never sent anywhere.
 
 ## Known gaps: do not mark these as passes
 
 These came from the gate and a read of the source. Testers should confirm what is actually announced. Each one needs a decision from the owner.
 
-1. **The URL field has no label.** Its only name is the placeholder `https://yoursite.com/page`. axe accepts that, but it fails WCAG 3.3.2, and the placeholder disappears as soon as the user types.
-2. **Scan progress is not in a live region.** While scanning, the stage text ("Starting…", and the stages after it) is not announced.
-3. **Results arriving are not announced.** The page scrolls to the results, but focus does not move and nothing is announced. A screen-reader user may not know the scan finished.
-4. **New-tab link not announced.** "Share this report ↗" opens a new tab but does not say so.
+Former gaps 1 to 4 (URL field label, scan start and results not announced, new-tab link) are fixed on this branch; their rows below now state the expected announcement. Gaps 5 and 6 remain.
+
 5. **On an email error, the consent text is no longer read.** The field is then described by the error alone. PR #10 fixes this (it adds the consent text to the description). Until #10 is merged, the expected announcement in row E2 omits the consent text.
 6. **The email field is not marked required.** It has no `required` attribute, so no screen reader will say "required". Do not fail row E1 for that.
 
@@ -77,7 +78,7 @@ The expected announcements give the words that must be heard. The exact order an
 | P2 | List headings | One level-1 heading: "Is your page ready for AI answer engines?" | `Insert+F7` (NVDA) or `Insert+F6` (JAWS) lists headings | Rotor, Headings | |
 | P3 | Press Tab once (iOS: first swipe) | "Skip to main content, link" | "link, Skip to main content" | "Skip to main content, link" | |
 | P4 | Activate the skip link | Focus moves to the main content | Next item read is in main | Same | |
-| P5 | Move to the URL field | A text field. **Known gap 1:** expect only "https://yoursite.com/page" as its name, or no name at all | "edit, https://yoursite.com/page" or "edit" | "https://yoursite.com/page, edit text" or "text field" | |
+| P5 | Move to the URL field | "Page URL to scan", edit. The label is also **visible** above the field. The placeholder may be read as a hint | "Page URL to scan, edit" (NVDA may add "https://yoursite.com/page") | "Page URL to scan, edit text" (iOS: "text field") | |
 | P6 | Move on | "Scan Page, button, unavailable" (dimmed) while the field is empty | "button, unavailable" | "dimmed, button" | |
 
 ### S. Scanning, and scan error
@@ -85,18 +86,19 @@ The expected announcements give the words that must be heard. The exact order an
 | # | Action | Expected (all) | NVDA / JAWS | VoiceOver macOS / iOS | Pass/fail, what was heard |
 |---|---|---|---|---|---|
 | S1 | Type a real site and press Enter (iOS: double-tap Scan Page) | The button becomes "Scanning…" and is unavailable. Focus is not thrown to the top of the page | | | |
-| S2 | Wait without moving | **Known gap 2:** stage text is probably not announced. Record what you hear | | | |
-| S3 | Scan an unreachable site | The error is announced automatically, without moving focus (the exact text comes from the server) | NVDA and JAWS read the alert immediately | VoiceOver reads the alert; on iOS it may come after the current item | |
+| S2 | Wait without moving | "Scan started. Results will be announced when ready." is read once, politely. The stage names (Fetching page, Analyzing content, …) are **not** read as they change | Read after the current speech ends | Read as a status; on iOS possibly after the current item | |
+| S3 | Scan an unreachable site | The error is announced automatically, without moving focus (the exact text comes from the server). "Scan complete" is not announced | NVDA and JAWS read the alert immediately | VoiceOver reads the alert; on iOS it may come after the current item | |
 | S4 | Move to the error text | The error is readable in place, as plain text | | | |
+| S5 | After S3, move back to the URL field | "Page URL to scan, edit", then the error text as its description | NVDA reads the description; JAWS may need `Insert+Tab` | Description after a pause | |
 
 ### R. Results
 
 | # | Action | Expected (all) | NVDA / JAWS | VoiceOver macOS / iOS | Pass/fail, what was heard |
 |---|---|---|---|---|---|
-| R1 | Let a scan finish | **Known gap 3:** probably no announcement. Record what you hear and where focus is | | | |
+| R1 | Let a scan finish | "Scan complete. Score N out of 100. Results are below." is announced, and focus moves to the results heading, which is read: "Strong AEO readiness", "Moderate — gaps to address" or "Significant AEO gaps", heading level 2. The two may overlap or one may cut the other short; record which you hear. The next Tab goes to "Share this report" | Heading read with "heading, level 2" | "heading" after the label | |
 | R2 | List headings | 1. h1. 2. An h2 score label: "Strong AEO readiness", "Moderate — gaps to address" or "Significant AEO gaps". 3. The h3 "Want this report in your inbox?". 4. An h2 for each category. 5. The h3 "Want help fixing these gaps?". No skipped levels | | | |
 | R3 | Read a category | Its heading, score and each check's pass/warn/fail are spoken as words. None of them depends on colour | | | |
-| R4 | Tab to "Share this report ↗" | "Share this report, link". **Known gap 4:** "new tab" is not announced | | | |
+| R4 | Tab to "Share this report (opens in a new tab)" | "Share this report (opens in a new tab), link". The arrow is not read. The words are also visible | "link, Share this report (opens in a new tab)" | "Share this report (opens in a new tab), link" | |
 | R5 | Tab to "Fix these gaps →" | "Fix these gaps, link". Its hint ("Opens your email app…") is visible next to it | | | |
 
 ### E. Email report form
@@ -120,7 +122,7 @@ Rows E5 and E6 need a server fault that cannot easily be produced on a live prev
 |---|---|---|---|
 | X1 | Privacy: open `/scan?url=https://example.com&email=someone@example.com` | The address bar no longer shows `email=`, and nothing is sent until you submit the form | |
 | X2 | iOS at phone width: rows P1 to E4 | Same announcements; all controls reachable by swiping; nothing cut off | |
-| X3 | Windows High Contrast (forced colours) on, then run P3, P5, E1 and E7 | The focus indicator, the field borders, the visible email label and the checkbox state all stay visible | |
+| X3 | Windows High Contrast (forced colours) on, then run P3, P5, E1 and E7 | The focus indicator (an outline on the URL and email fields), the field borders, both visible labels and the checkbox state all stay visible | |
 | X4 | Browser zoom at 200% (desktop) | No content lost; the label stays above the field | |
 
 ## Sign-off

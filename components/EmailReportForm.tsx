@@ -193,7 +193,7 @@ export function EmailReportForm({ url, score, surface, meta, utm }: Props) {
             placeholder="you@company.com"
             aria-describedby={state.phase === 'error' ? 'report-email-error' : 'report-email-consent'}
             aria-invalid={state.phase === 'error' || undefined}
-            className="w-full bg-[#060d18] border border-slate-700 rounded-xl px-4 py-2.5 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors text-sm"
+            className="w-full bg-[#060d18] border border-slate-700 rounded-xl px-4 py-2.5 text-slate-100 placeholder-slate-500 focus:outline-hidden focus:border-orange-500 transition-colors text-sm"
             disabled={state.phase === 'submitting'}
           />
         </div>

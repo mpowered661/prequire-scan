@@ -1,0 +1,53 @@
+
+ RUN  v4.1.7 C:/Users/David McKinney/Desktop/projects/prequire-scan-pr11-label
+
+ ❯ app/scan/forced-colors-focus.test.ts (2 tests | 2 failed) 14ms
+     × URL field uses focus:outline-hidden, not focus:outline-none 10ms
+     × email field uses focus:outline-hidden, not focus:outline-none 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  app/scan/forced-colors-focus.test.ts > /scan text fields keep a focus outline in forced colours > URL field uses focus:outline-hidden, not focus:outline-none
+AssertionError: expected 'w-full bg-[#0d1525] border border-sla…' not to match /focus:outline-none/
+
+- Expected:
+/focus:outline-none/
+
++ Received:
+"w-full bg-[#0d1525] border border-slate-700 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors font-mono text-sm"
+
+ ❯ app/scan/forced-colors-focus.test.ts:24:21
+     22|   ])('%s uses focus:outline-hidden, not focus:outline-none', (_name, s…
+     23|     const cls = classOf(src as string, id as string);
+     24|     expect(cls).not.toMatch(/focus:outline-none/);
+       |                     ^
+     25|     expect(cls).toMatch(/focus:outline-hidden/);
+     26|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  app/scan/forced-colors-focus.test.ts > /scan text fields keep a focus outline in forced colours > email field uses focus:outline-hidden, not focus:outline-none
+AssertionError: expected 'w-full bg-[#060d18] border border-sla…' not to match /focus:outline-none/
+
+- Expected:
+/focus:outline-none/
+
++ Received:
+"w-full bg-[#060d18] border border-slate-700 rounded-xl px-4 py-2.5 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors text-sm"
+
+ ❯ app/scan/forced-colors-focus.test.ts:24:21
+     22|   ])('%s uses focus:outline-hidden, not focus:outline-none', (_name, s…
+     23|     const cls = classOf(src as string, id as string);
+     24|     expect(cls).not.toMatch(/focus:outline-none/);
+       |                     ^
+     25|     expect(cls).toMatch(/focus:outline-hidden/);
+     26|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed (2)
+   Start at  07:33:32
+   Duration  794ms (transform 53ms, setup 41ms, import 48ms, tests 14ms, environment 0ms)
+

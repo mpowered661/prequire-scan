@@ -81,7 +81,10 @@ function ScanPageInner() {
   const [scanId, setScanId] = useState<string | null>(null);
   const [streamStage, setStreamStage] = useState<StageKey | null>(null);
   const [streamMessage, setStreamMessage] = useState('');
+  // Polite status text for screen readers: scan started, results ready. Errors use role="alert".
+  const [announcement, setAnnouncement] = useState('');
   const resultsRef = useRef<HTMLDivElement>(null);
+  const resultsHeadingRef = useRef<HTMLHeadingElement>(null);
   const autoRanRef = useRef(false);
 
   const utmParams = {
@@ -99,6 +102,7 @@ function ScanPageInner() {
     setScanId(null);
     setStreamStage(null);
     setStreamMessage('');
+    setAnnouncement('Scan started. Results will be announced when ready.');
 
     try {
       const res = await fetch('/api/scan', {
@@ -111,6 +115,7 @@ function ScanPageInner() {
       });
 
       if (!res.body) {
+        setAnnouncement('');
         setError('No response from server. Please try again.');
         return;
       }
@@ -139,6 +144,7 @@ function ScanPageInner() {
           const stage = event.stage as string;
 
           if (stage === 'error') {
+            setAnnouncement('');
             setError((event.message as string) ?? 'Something went wrong. Please try again.');
             return;
           }
@@ -150,15 +156,18 @@ function ScanPageInner() {
             setResult(payload.result);
             setScannedUrl(payload.url);
             if (payload.scan_id) setScanId(payload.scan_id);
+            setAnnouncement(`Scan complete. Score ${payload.result.overallScore} out of 100. Results are below.`);
             track('scan_completed', {
               surface: 'scan',
               band: scoreBand(payload.result.overallScore),
               ...(payload.scan_id ? { scan_id: payload.scan_id } : {}),
             });
-            setTimeout(
-              () => resultsRef.current?.scrollIntoView({ behavior: 'smooth' }),
-              300
-            );
+            // The form controls are disabled while scanning, so focus has been lost; put it on the
+            // results heading the page already scrolls to, so keyboard and screen-reader users land there.
+            setTimeout(() => {
+              resultsHeadingRef.current?.focus({ preventScroll: true });
+              resultsRef.current?.scrollIntoView({ behavior: 'smooth' });
+            }, 300);
             return;
           }
 
@@ -167,6 +176,7 @@ function ScanPageInner() {
         }
       }
     } catch {
+      setAnnouncement('');
       setError('Network error. Please check your connection and try again.');
     } finally {
       setLoading(false);
@@ -221,16 +231,23 @@ function ScanPageInner() {
         {/* Input form */}
         <form
           onSubmit={handleScan}
-          className="flex gap-3 max-w-xl mx-auto"
+          className="flex items-end gap-3 max-w-xl mx-auto"
         >
-          <input
-            type="text"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            placeholder="https://yoursite.com/page"
-            className="flex-1 bg-[#0d1525] border border-slate-700 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors font-mono text-sm"
-            disabled={loading}
-          />
+          <div className="flex-1 text-left">
+            <label htmlFor="scan-url" className="block text-xs text-slate-300 mb-1">
+              Page URL to scan
+            </label>
+            <input
+              id="scan-url"
+              type="text"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://yoursite.com/page"
+              aria-describedby={error ? 'scan-url-error' : undefined}
+              className="w-full bg-[#0d1525] border border-slate-700 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-500 focus:outline-hidden focus:border-orange-500 transition-colors font-mono text-sm"
+              disabled={loading}
+            />
+          </div>
           <button
             type="submit"
             disabled={loading || !url.trim()}
@@ -240,7 +257,8 @@ function ScanPageInner() {
           </button>
         </form>
 
-        {error && <p role="alert" className="mt-4 text-red-400 text-sm">{error}</p>}
+        {error && <p id="scan-url-error" role="alert" className="mt-4 text-red-400 text-sm">{error}</p>}
+        <p role="status" className="sr-only">{announcement}</p>
 
         {loading && (
           <ScanProgress stage={streamStage} message={streamMessage} />
@@ -257,7 +275,7 @@ function ScanPageInner() {
               <p className="text-xs font-mono text-slate-400 mb-1 truncate max-w-xs">
                 {scannedUrl}
               </p>
-              <h2 className="text-2xl font-bold mb-2">{label}</h2>
+              <h2 ref={resultsHeadingRef} tabIndex={-1} className="text-2xl font-bold mb-2">{label}</h2>
               <p className="text-slate-400 text-sm leading-relaxed max-w-md">
                 {result.summary}
               </p>
@@ -270,7 +288,8 @@ function ScanPageInner() {
                   rel="noopener noreferrer"
                   className="text-xs text-slate-400 hover:text-slate-200 transition-colors"
                 >
-                  Share this report ↗
+                  Share this report<span className="font-normal"> (opens in a new tab)</span>
+                  <span aria-hidden="true"> ↗</span>
                 </a>
               )}
               <FixGapsLink href={fix} />

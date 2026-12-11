@@ -1,15 +1,18 @@
 {
   "branch": "prequire-scan fix/no-email-in-url-visible-label",
   "page": "/scan",
-  "states": 36,
+  "states": 54,
   "serious_total": 0,
   "blocked_external": [],
+  "api_requests_reaching_dev_server": [],
   "screenshot_errors": [],
   "load_retries": [
+    "/scan?url=https%3A%2F%2Fsynthetic.example%2F attempt 1: HTTP 500",
+    "/scan?url=https%3A%2F%2Fsynthetic.example%2F attempt 1: HTTP 500",
     "/scan?url=https%3A%2F%2Fsynthetic.example%2F attempt 1: HTTP 500"
   ],
   "privacy": {
-    "address_after_load": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F&utm_source=gate",
+    "address_after_load": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F&utm_source=gate",
     "address_has_email": false,
     "utm_kept": true,
     "requests": [
@@ -23,6 +26,22 @@
     {
       "state": "empty",
       "scheme": "light",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [],
+        "alert": []
+      },
+      "announced": [],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -33,22 +52,46 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         }
       ],
       "form": null,
       "live": [],
       "hscroll": false,
-      "address": "http://localhost:3458/scan"
+      "address": "http://localhost:3461/scan"
     },
     {
       "state": "scanning",
       "scheme": "light",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan started. Results will be announced when ready."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready."
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -59,17 +102,44 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": null,
-      "live": [],
+      "live": [
+        "status: Scan started. Results will be announced when ready."
+      ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "scan-error",
       "scheme": "light",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [
+          "scan-url-error"
+        ],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [],
+        "alert": [
+          "Synthetic: the site could not be fetched."
+        ]
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "alert: Synthetic: the site could not be fetched."
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -80,17 +150,23 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Scan Page",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": null,
@@ -98,11 +174,32 @@
         "alert: Synthetic: the site could not be fetched."
       ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "results",
       "scheme": "light",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "h2: Moderate — gaps to address",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below."
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -113,47 +210,65 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Scan Page",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
-          "id": "Share this report ↗",
-          "ring": true
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Fix these gaps →",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
           "id": "report-email",
-          "ring": true
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Email my report",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
           "id": "report-email-updates",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Ask Prequire to fix these gaps",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": {
@@ -163,13 +278,39 @@
         ],
         "resolve": true
       },
-      "live": [],
+      "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below."
+      ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-empty-error",
       "scheme": "light",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "button: Email my report",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below."
+        ],
+        "alert": [
+          "Please enter your email address."
+        ]
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "alert: Please enter your email address."
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -180,47 +321,65 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Scan Page",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
-          "id": "Share this report ↗",
-          "ring": true
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Fix these gaps →",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
           "id": "report-email",
-          "ring": true
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Email my report",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
           "id": "report-email-updates",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Ask Prequire to fix these gaps",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": {
@@ -231,14 +390,37 @@
         "resolve": true
       },
       "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below.",
         "alert: Please enter your email address."
       ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-submitting",
       "scheme": "light",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "alert: Please enter your email address."
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -249,32 +431,44 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Scan Page",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
-          "id": "Share this report ↗",
-          "ring": true
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Fix these gaps →",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Ask Prequire to fix these gaps",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": {
@@ -284,13 +478,39 @@
         ],
         "resolve": true
       },
-      "live": [],
+      "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below."
+      ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-done",
       "scheme": "light",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "nextjs-portal: ",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below.",
+          "Report requested — check your inbox shortly for the full breakdown and recommended next steps."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "alert: Please enter your email address.",
+        "status: Report requested — check your inbox shortly for the full breakdown and recommended next st"
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -301,44 +521,81 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Scan Page",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
-          "id": "Share this report ↗",
-          "ring": true
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Fix these gaps →",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Ask Prequire to fix these gaps",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": null,
       "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below.",
         "status: Report requested — check your inbox shortly for the full breakdown and"
       ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-server-error",
       "scheme": "light",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below."
+        ],
+        "alert": [
+          "Synthetic: please enter a valid email address."
+        ]
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "alert: Synthetic: please enter a valid email address."
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -349,47 +606,65 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Scan Page",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
-          "id": "Share this report ↗",
-          "ring": true
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Fix these gaps →",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
           "id": "report-email",
-          "ring": true
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Email my report",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
           "id": "report-email-updates",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Ask Prequire to fix these gaps",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": {
@@ -400,14 +675,38 @@
         "resolve": true
       },
       "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below.",
         "alert: Synthetic: please enter a valid email address."
       ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-delivery-failed",
       "scheme": "light",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below.",
+          "Your request is saved, but queuing the email hit a snag. Your result stays available on this page and at the shareable report link— we'll retry delivery."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "status: Your request is saved, but queuing the email hit a snag. Your result stays available on th"
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -418,44 +717,73 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Scan Page",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
-          "id": "Share this report ↗",
-          "ring": true
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Fix these gaps →",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Ask Prequire to fix these gaps",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": null,
       "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below.",
         "status: Your request is saved, but queuing the email hit a snag. Your result s"
       ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "empty",
       "scheme": "dark",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [],
+        "alert": []
+      },
+      "announced": [],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -466,22 +794,46 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         }
       ],
       "form": null,
       "live": [],
       "hscroll": false,
-      "address": "http://localhost:3458/scan"
+      "address": "http://localhost:3461/scan"
     },
     {
       "state": "scanning",
       "scheme": "dark",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan started. Results will be announced when ready."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready."
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -492,17 +844,44 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": null,
-      "live": [],
+      "live": [
+        "status: Scan started. Results will be announced when ready."
+      ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "scan-error",
       "scheme": "dark",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [
+          "scan-url-error"
+        ],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [],
+        "alert": [
+          "Synthetic: the site could not be fetched."
+        ]
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "alert: Synthetic: the site could not be fetched."
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -513,17 +892,23 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Scan Page",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": null,
@@ -531,11 +916,32 @@
         "alert: Synthetic: the site could not be fetched."
       ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "results",
       "scheme": "dark",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "h2: Moderate — gaps to address",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below."
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -546,47 +952,65 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Scan Page",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
-          "id": "Share this report ↗",
-          "ring": true
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Fix these gaps →",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
           "id": "report-email",
-          "ring": true
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Email my report",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
           "id": "report-email-updates",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Ask Prequire to fix these gaps",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": {
@@ -596,13 +1020,39 @@
         ],
         "resolve": true
       },
-      "live": [],
+      "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below."
+      ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-empty-error",
       "scheme": "dark",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "button: Email my report",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below."
+        ],
+        "alert": [
+          "Please enter your email address."
+        ]
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "alert: Please enter your email address."
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -613,47 +1063,65 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Scan Page",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
-          "id": "Share this report ↗",
-          "ring": true
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Fix these gaps →",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
           "id": "report-email",
-          "ring": true
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Email my report",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
           "id": "report-email-updates",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Ask Prequire to fix these gaps",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": {
@@ -664,14 +1132,37 @@
         "resolve": true
       },
       "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below.",
         "alert: Please enter your email address."
       ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-submitting",
       "scheme": "dark",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "alert: Please enter your email address."
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -682,32 +1173,44 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Scan Page",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
-          "id": "Share this report ↗",
-          "ring": true
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Fix these gaps →",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Ask Prequire to fix these gaps",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": {
@@ -717,13 +1220,39 @@
         ],
         "resolve": true
       },
-      "live": [],
+      "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below."
+      ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-done",
       "scheme": "dark",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "nextjs-portal: ",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below.",
+          "Report requested — check your inbox shortly for the full breakdown and recommended next steps."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "alert: Please enter your email address.",
+        "status: Report requested — check your inbox shortly for the full breakdown and recommended next st"
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -734,44 +1263,81 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Scan Page",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
-          "id": "Share this report ↗",
-          "ring": true
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Fix these gaps →",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Ask Prequire to fix these gaps",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": null,
       "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below.",
         "status: Report requested — check your inbox shortly for the full breakdown and"
       ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-server-error",
       "scheme": "dark",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below."
+        ],
+        "alert": [
+          "Synthetic: please enter a valid email address."
+        ]
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "alert: Synthetic: please enter a valid email address."
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -782,47 +1348,65 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Scan Page",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
-          "id": "Share this report ↗",
-          "ring": true
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Fix these gaps →",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
           "id": "report-email",
-          "ring": true
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Email my report",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
           "id": "report-email-updates",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Ask Prequire to fix these gaps",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": {
@@ -833,14 +1417,38 @@
         "resolve": true
       },
       "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below.",
         "alert: Synthetic: please enter a valid email address."
       ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-delivery-failed",
       "scheme": "dark",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below.",
+          "Your request is saved, but queuing the email hit a snag. Your result stays available on this page and at the shareable report link— we'll retry delivery."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "status: Your request is saved, but queuing the email hit a snag. Your result stays available on th"
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -851,44 +1459,73 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Scan Page",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
-          "id": "Share this report ↗",
-          "ring": true
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Fix these gaps →",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Ask Prequire to fix these gaps",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": null,
       "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below.",
         "status: Your request is saved, but queuing the email hit a snag. Your result s"
       ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "empty",
       "scheme": "light-390",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [],
+        "alert": []
+      },
+      "announced": [],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -899,22 +1536,46 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         }
       ],
       "form": null,
       "live": [],
       "hscroll": false,
-      "address": "http://localhost:3458/scan"
+      "address": "http://localhost:3461/scan"
     },
     {
       "state": "scanning",
       "scheme": "light-390",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan started. Results will be announced when ready."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready."
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -925,17 +1586,44 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": null,
-      "live": [],
+      "live": [
+        "status: Scan started. Results will be announced when ready."
+      ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "scan-error",
       "scheme": "light-390",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [
+          "scan-url-error"
+        ],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [],
+        "alert": [
+          "Synthetic: the site could not be fetched."
+        ]
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "alert: Synthetic: the site could not be fetched."
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -946,17 +1634,23 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Scan Page",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": null,
@@ -964,11 +1658,32 @@
         "alert: Synthetic: the site could not be fetched."
       ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "results",
       "scheme": "light-390",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "h2: Moderate — gaps to address",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below."
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -979,47 +1694,65 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Scan Page",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
-          "id": "Share this report ↗",
-          "ring": true
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Fix these gaps →",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
           "id": "report-email",
-          "ring": true
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Email my report",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
           "id": "report-email-updates",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Ask Prequire to fix these gaps",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": {
@@ -1029,13 +1762,39 @@
         ],
         "resolve": true
       },
-      "live": [],
+      "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below."
+      ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-empty-error",
       "scheme": "light-390",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "button: Email my report",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below."
+        ],
+        "alert": [
+          "Please enter your email address."
+        ]
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "alert: Please enter your email address."
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -1046,47 +1805,65 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Scan Page",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
-          "id": "Share this report ↗",
-          "ring": true
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Fix these gaps →",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
           "id": "report-email",
-          "ring": true
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Email my report",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
           "id": "report-email-updates",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Ask Prequire to fix these gaps",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": {
@@ -1097,14 +1874,37 @@
         "resolve": true
       },
       "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below.",
         "alert: Please enter your email address."
       ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-submitting",
       "scheme": "light-390",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "alert: Please enter your email address."
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -1115,32 +1915,44 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Scan Page",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
-          "id": "Share this report ↗",
-          "ring": true
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Fix these gaps →",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Ask Prequire to fix these gaps",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": {
@@ -1151,14 +1963,38 @@
         "resolve": true
       },
       "live": [
-        "status: Report requested — check your inbox shortly for the full breakdown and"
+        "status: Scan complete. Score 64 out of 100. Results are below."
       ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-done",
       "scheme": "light-390",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "nextjs-portal: ",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below.",
+          "Report requested — check your inbox shortly for the full breakdown and recommended next steps."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "alert: Please enter your email address.",
+        "status: Report requested — check your inbox shortly for the full breakdown and recommended next st"
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -1169,44 +2005,81 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Scan Page",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
-          "id": "Share this report ↗",
-          "ring": true
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Fix these gaps →",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Ask Prequire to fix these gaps",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": null,
       "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below.",
         "status: Report requested — check your inbox shortly for the full breakdown and"
       ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-server-error",
       "scheme": "light-390",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below."
+        ],
+        "alert": [
+          "Synthetic: please enter a valid email address."
+        ]
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "alert: Synthetic: please enter a valid email address."
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -1217,47 +2090,65 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Scan Page",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
-          "id": "Share this report ↗",
-          "ring": true
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Fix these gaps →",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
           "id": "report-email",
-          "ring": true
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Email my report",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
           "id": "report-email-updates",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Ask Prequire to fix these gaps",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": {
@@ -1268,14 +2159,38 @@
         "resolve": true
       },
       "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below.",
         "alert: Synthetic: please enter a valid email address."
       ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-delivery-failed",
       "scheme": "light-390",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below.",
+          "Your request is saved, but queuing the email hit a snag. Your result stays available on this page and at the shareable report link— we'll retry delivery."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "status: Your request is saved, but queuing the email hit a snag. Your result stays available on th"
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -1286,44 +2201,73 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Scan Page",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
-          "id": "Share this report ↗",
-          "ring": true
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Fix these gaps →",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Ask Prequire to fix these gaps",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": null,
       "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below.",
         "status: Your request is saved, but queuing the email hit a snag. Your result s"
       ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "empty",
       "scheme": "dark-390",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [],
+        "alert": []
+      },
+      "announced": [],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -1334,22 +2278,46 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         }
       ],
       "form": null,
       "live": [],
       "hscroll": false,
-      "address": "http://localhost:3458/scan"
+      "address": "http://localhost:3461/scan"
     },
     {
       "state": "scanning",
       "scheme": "dark-390",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan started. Results will be announced when ready."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready."
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -1360,17 +2328,44 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": null,
-      "live": [],
+      "live": [
+        "status: Scan started. Results will be announced when ready."
+      ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "scan-error",
       "scheme": "dark-390",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [
+          "scan-url-error"
+        ],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [],
+        "alert": [
+          "Synthetic: the site could not be fetched."
+        ]
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "alert: Synthetic: the site could not be fetched."
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -1381,17 +2376,23 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Scan Page",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": null,
@@ -1399,11 +2400,32 @@
         "alert: Synthetic: the site could not be fetched."
       ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "results",
       "scheme": "dark-390",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "h2: Moderate — gaps to address",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below."
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -1414,47 +2436,65 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Scan Page",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
-          "id": "Share this report ↗",
-          "ring": true
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Fix these gaps →",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
           "id": "report-email",
-          "ring": true
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Email my report",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
           "id": "report-email-updates",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Ask Prequire to fix these gaps",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": {
@@ -1464,13 +2504,39 @@
         ],
         "resolve": true
       },
-      "live": [],
+      "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below."
+      ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-empty-error",
       "scheme": "dark-390",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "button: Email my report",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below."
+        ],
+        "alert": [
+          "Please enter your email address."
+        ]
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "alert: Please enter your email address."
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -1481,47 +2547,65 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Scan Page",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
-          "id": "Share this report ↗",
-          "ring": true
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Fix these gaps →",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
           "id": "report-email",
-          "ring": true
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Email my report",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
           "id": "report-email-updates",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Ask Prequire to fix these gaps",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": {
@@ -1532,14 +2616,37 @@
         "resolve": true
       },
       "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below.",
         "alert: Please enter your email address."
       ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-submitting",
       "scheme": "dark-390",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "alert: Please enter your email address."
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -1550,32 +2657,44 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Scan Page",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
-          "id": "Share this report ↗",
-          "ring": true
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Fix these gaps →",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Ask Prequire to fix these gaps",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": {
@@ -1585,13 +2704,39 @@
         ],
         "resolve": true
       },
-      "live": [],
+      "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below."
+      ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-done",
       "scheme": "dark-390",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "nextjs-portal: ",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below.",
+          "Report requested — check your inbox shortly for the full breakdown and recommended next steps."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "alert: Please enter your email address.",
+        "status: Report requested — check your inbox shortly for the full breakdown and recommended next st"
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -1602,44 +2747,81 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Scan Page",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
-          "id": "Share this report ↗",
-          "ring": true
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Fix these gaps →",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Ask Prequire to fix these gaps",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": null,
       "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below.",
         "status: Report requested — check your inbox shortly for the full breakdown and"
       ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-server-error",
       "scheme": "dark-390",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below."
+        ],
+        "alert": [
+          "Synthetic: please enter a valid email address."
+        ]
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "alert: Synthetic: please enter a valid email address."
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -1650,47 +2832,65 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Scan Page",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
-          "id": "Share this report ↗",
-          "ring": true
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Fix these gaps →",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
           "id": "report-email",
-          "ring": true
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Email my report",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
           "id": "report-email-updates",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Ask Prequire to fix these gaps",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": {
@@ -1701,14 +2901,38 @@
         "resolve": true
       },
       "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below.",
         "alert: Synthetic: please enter a valid email address."
       ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-delivery-failed",
       "scheme": "dark-390",
+      "forced": false,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below.",
+          "Your request is saved, but queuing the email hit a snag. Your result stays available on this page and at the shareable report link— we'll retry delivery."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "status: Your request is saved, but queuing the email hit a snag. Your result stays available on th"
+      ],
+      "forcedContrast": null,
+      "outlineOnEveryStop": null,
       "serious": [],
       "other": [],
       "h1": 1,
@@ -1719,40 +2943,1677 @@
         {
           "tag": "a",
           "id": "Skip to main content",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "input",
-          "id": "",
-          "ring": true
+          "id": "scan-url",
+          "ring": true,
+          "outline": false,
+          "shadow": false
         },
         {
           "tag": "button",
           "id": "Scan Page",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
-          "id": "Share this report ↗",
-          "ring": true
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Fix these gaps →",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         },
         {
           "tag": "a",
           "id": "Ask Prequire to fix these gaps",
-          "ring": true
+          "ring": true,
+          "outline": true,
+          "shadow": false
         }
       ],
       "form": null,
       "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below.",
         "status: Your request is saved, but queuing the email hit a snag. Your result s"
       ],
       "hscroll": false,
-      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+    },
+    {
+      "state": "empty",
+      "scheme": "forced",
+      "forced": true,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [],
+        "alert": []
+      },
+      "announced": [],
+      "forcedContrast": {
+        "axe_color_contrast_nodes": 6,
+        "computed_text_on_background": [
+          "rgb(0, 0, 159) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgba(255, 255, 255, 0)",
+          "rgb(96, 0, 0) on rgba(255, 255, 255, 0.4)"
+        ]
+      },
+      "outlineOnEveryStop": true,
+      "serious": [],
+      "other": [],
+      "h1": 1,
+      "skipped": false,
+      "firstIsSkip": true,
+      "tabCount": 2,
+      "tabs": [
+        {
+          "tag": "a",
+          "id": "Skip to main content",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "input",
+          "id": "scan-url",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        }
+      ],
+      "form": null,
+      "live": [],
+      "hscroll": false,
+      "address": "http://localhost:3461/scan"
+    },
+    {
+      "state": "scanning",
+      "scheme": "forced",
+      "forced": true,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan started. Results will be announced when ready."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready."
+      ],
+      "forcedContrast": {
+        "axe_color_contrast_nodes": 9,
+        "computed_text_on_background": [
+          "rgb(0, 0, 159) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgba(255, 255, 255, 0)",
+          "rgb(96, 0, 0) on rgba(255, 255, 255, 0.4)"
+        ]
+      },
+      "outlineOnEveryStop": true,
+      "serious": [],
+      "other": [],
+      "h1": 1,
+      "skipped": false,
+      "firstIsSkip": true,
+      "tabCount": 1,
+      "tabs": [
+        {
+          "tag": "a",
+          "id": "Skip to main content",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        }
+      ],
+      "form": null,
+      "live": [
+        "status: Scan started. Results will be announced when ready."
+      ],
+      "hscroll": false,
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+    },
+    {
+      "state": "scan-error",
+      "scheme": "forced",
+      "forced": true,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [
+          "scan-url-error"
+        ],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [],
+        "alert": [
+          "Synthetic: the site could not be fetched."
+        ]
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "alert: Synthetic: the site could not be fetched."
+      ],
+      "forcedContrast": {
+        "axe_color_contrast_nodes": 7,
+        "computed_text_on_background": [
+          "rgb(0, 0, 159) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgb(255, 255, 255)"
+        ]
+      },
+      "outlineOnEveryStop": true,
+      "serious": [],
+      "other": [],
+      "h1": 1,
+      "skipped": false,
+      "firstIsSkip": true,
+      "tabCount": 3,
+      "tabs": [
+        {
+          "tag": "a",
+          "id": "Skip to main content",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "input",
+          "id": "scan-url",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "button",
+          "id": "Scan Page",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        }
+      ],
+      "form": null,
+      "live": [
+        "alert: Synthetic: the site could not be fetched."
+      ],
+      "hscroll": false,
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+    },
+    {
+      "state": "results",
+      "scheme": "forced",
+      "forced": true,
+      "reduced": true,
+      "focusAtEntry": "h2: Moderate — gaps to address",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below."
+      ],
+      "forcedContrast": {
+        "axe_color_contrast_nodes": 114,
+        "computed_text_on_background": [
+          "rgb(0, 0, 159) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgb(255, 255, 255)",
+          "rgb(0, 0, 159) on rgb(255, 255, 255)"
+        ]
+      },
+      "outlineOnEveryStop": true,
+      "serious": [],
+      "other": [],
+      "h1": 1,
+      "skipped": false,
+      "firstIsSkip": true,
+      "tabCount": 9,
+      "tabs": [
+        {
+          "tag": "a",
+          "id": "Skip to main content",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "input",
+          "id": "scan-url",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "button",
+          "id": "Scan Page",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Fix these gaps →",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "input",
+          "id": "report-email",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "button",
+          "id": "Email my report",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "input",
+          "id": "report-email-updates",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Ask Prequire to fix these gaps",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        }
+      ],
+      "form": {
+        "labelVisible": true,
+        "describedby": [
+          "report-email-consent"
+        ],
+        "resolve": true
+      },
+      "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below."
+      ],
+      "hscroll": false,
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+    },
+    {
+      "state": "email-empty-error",
+      "scheme": "forced",
+      "forced": true,
+      "reduced": true,
+      "focusAtEntry": "button: Email my report",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below."
+        ],
+        "alert": [
+          "Please enter your email address."
+        ]
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "alert: Please enter your email address."
+      ],
+      "forcedContrast": {
+        "axe_color_contrast_nodes": 115,
+        "computed_text_on_background": [
+          "rgb(0, 0, 159) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgb(255, 255, 255)",
+          "rgb(0, 0, 159) on rgb(255, 255, 255)"
+        ]
+      },
+      "outlineOnEveryStop": true,
+      "serious": [],
+      "other": [],
+      "h1": 1,
+      "skipped": false,
+      "firstIsSkip": true,
+      "tabCount": 9,
+      "tabs": [
+        {
+          "tag": "a",
+          "id": "Skip to main content",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "input",
+          "id": "scan-url",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "button",
+          "id": "Scan Page",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Fix these gaps →",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "input",
+          "id": "report-email",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "button",
+          "id": "Email my report",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "input",
+          "id": "report-email-updates",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Ask Prequire to fix these gaps",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        }
+      ],
+      "form": {
+        "labelVisible": true,
+        "describedby": [
+          "report-email-error"
+        ],
+        "resolve": true
+      },
+      "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "alert: Please enter your email address."
+      ],
+      "hscroll": false,
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+    },
+    {
+      "state": "email-submitting",
+      "scheme": "forced",
+      "forced": true,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "alert: Please enter your email address."
+      ],
+      "forcedContrast": {
+        "axe_color_contrast_nodes": 111,
+        "computed_text_on_background": [
+          "rgb(0, 0, 159) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgb(255, 255, 255)",
+          "rgb(0, 0, 159) on rgb(255, 255, 255)",
+          "rgb(96, 0, 0) on rgba(255, 255, 255, 0.4)"
+        ]
+      },
+      "outlineOnEveryStop": true,
+      "serious": [],
+      "other": [],
+      "h1": 1,
+      "skipped": false,
+      "firstIsSkip": true,
+      "tabCount": 6,
+      "tabs": [
+        {
+          "tag": "a",
+          "id": "Skip to main content",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "input",
+          "id": "scan-url",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "button",
+          "id": "Scan Page",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Fix these gaps →",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Ask Prequire to fix these gaps",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        }
+      ],
+      "form": {
+        "labelVisible": true,
+        "describedby": [
+          "report-email-consent"
+        ],
+        "resolve": true
+      },
+      "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below."
+      ],
+      "hscroll": false,
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+    },
+    {
+      "state": "email-done",
+      "scheme": "forced",
+      "forced": true,
+      "reduced": true,
+      "focusAtEntry": "nextjs-portal: ",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below.",
+          "Report requested — check your inbox shortly for the full breakdown and recommended next steps."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "alert: Please enter your email address.",
+        "status: Report requested — check your inbox shortly for the full breakdown and recommended next st"
+      ],
+      "forcedContrast": {
+        "axe_color_contrast_nodes": 109,
+        "computed_text_on_background": [
+          "rgb(0, 0, 159) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgb(255, 255, 255)",
+          "rgb(0, 0, 159) on rgb(255, 255, 255)"
+        ]
+      },
+      "outlineOnEveryStop": true,
+      "serious": [],
+      "other": [],
+      "h1": 1,
+      "skipped": false,
+      "firstIsSkip": true,
+      "tabCount": 6,
+      "tabs": [
+        {
+          "tag": "a",
+          "id": "Skip to main content",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "input",
+          "id": "scan-url",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "button",
+          "id": "Scan Page",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Fix these gaps →",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Ask Prequire to fix these gaps",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        }
+      ],
+      "form": null,
+      "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "status: Report requested — check your inbox shortly for the full breakdown and"
+      ],
+      "hscroll": false,
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+    },
+    {
+      "state": "email-server-error",
+      "scheme": "forced",
+      "forced": true,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below."
+        ],
+        "alert": [
+          "Synthetic: please enter a valid email address."
+        ]
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "alert: Synthetic: please enter a valid email address."
+      ],
+      "forcedContrast": {
+        "axe_color_contrast_nodes": 115,
+        "computed_text_on_background": [
+          "rgb(0, 0, 159) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgb(255, 255, 255)",
+          "rgb(0, 0, 159) on rgb(255, 255, 255)"
+        ]
+      },
+      "outlineOnEveryStop": true,
+      "serious": [],
+      "other": [],
+      "h1": 1,
+      "skipped": false,
+      "firstIsSkip": true,
+      "tabCount": 9,
+      "tabs": [
+        {
+          "tag": "a",
+          "id": "Skip to main content",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "input",
+          "id": "scan-url",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "button",
+          "id": "Scan Page",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Fix these gaps →",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "input",
+          "id": "report-email",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "button",
+          "id": "Email my report",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "input",
+          "id": "report-email-updates",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Ask Prequire to fix these gaps",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        }
+      ],
+      "form": {
+        "labelVisible": true,
+        "describedby": [
+          "report-email-error"
+        ],
+        "resolve": true
+      },
+      "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "alert: Synthetic: please enter a valid email address."
+      ],
+      "hscroll": false,
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+    },
+    {
+      "state": "email-delivery-failed",
+      "scheme": "forced",
+      "forced": true,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below.",
+          "Your request is saved, but queuing the email hit a snag. Your result stays available on this page and at the shareable report link— we'll retry delivery."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "status: Your request is saved, but queuing the email hit a snag. Your result stays available on th"
+      ],
+      "forcedContrast": {
+        "axe_color_contrast_nodes": 109,
+        "computed_text_on_background": [
+          "rgb(0, 0, 159) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgb(255, 255, 255)",
+          "rgb(0, 0, 159) on rgb(255, 255, 255)"
+        ]
+      },
+      "outlineOnEveryStop": true,
+      "serious": [],
+      "other": [],
+      "h1": 1,
+      "skipped": false,
+      "firstIsSkip": true,
+      "tabCount": 6,
+      "tabs": [
+        {
+          "tag": "a",
+          "id": "Skip to main content",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "input",
+          "id": "scan-url",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "button",
+          "id": "Scan Page",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Fix these gaps →",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Ask Prequire to fix these gaps",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        }
+      ],
+      "form": null,
+      "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "status: Your request is saved, but queuing the email hit a snag. Your result s"
+      ],
+      "hscroll": false,
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+    },
+    {
+      "state": "empty",
+      "scheme": "forced-390",
+      "forced": true,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [],
+        "alert": []
+      },
+      "announced": [],
+      "forcedContrast": {
+        "axe_color_contrast_nodes": 6,
+        "computed_text_on_background": [
+          "rgb(0, 0, 159) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgba(255, 255, 255, 0)",
+          "rgb(96, 0, 0) on rgba(255, 255, 255, 0.4)"
+        ]
+      },
+      "outlineOnEveryStop": true,
+      "serious": [],
+      "other": [],
+      "h1": 1,
+      "skipped": false,
+      "firstIsSkip": true,
+      "tabCount": 2,
+      "tabs": [
+        {
+          "tag": "a",
+          "id": "Skip to main content",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "input",
+          "id": "scan-url",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        }
+      ],
+      "form": null,
+      "live": [],
+      "hscroll": false,
+      "address": "http://localhost:3461/scan"
+    },
+    {
+      "state": "scanning",
+      "scheme": "forced-390",
+      "forced": true,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan started. Results will be announced when ready."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready."
+      ],
+      "forcedContrast": {
+        "axe_color_contrast_nodes": 9,
+        "computed_text_on_background": [
+          "rgb(0, 0, 159) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgba(255, 255, 255, 0)",
+          "rgb(96, 0, 0) on rgba(255, 255, 255, 0.4)"
+        ]
+      },
+      "outlineOnEveryStop": true,
+      "serious": [],
+      "other": [],
+      "h1": 1,
+      "skipped": false,
+      "firstIsSkip": true,
+      "tabCount": 1,
+      "tabs": [
+        {
+          "tag": "a",
+          "id": "Skip to main content",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        }
+      ],
+      "form": null,
+      "live": [
+        "status: Scan started. Results will be announced when ready."
+      ],
+      "hscroll": false,
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+    },
+    {
+      "state": "scan-error",
+      "scheme": "forced-390",
+      "forced": true,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [
+          "scan-url-error"
+        ],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [],
+        "alert": [
+          "Synthetic: the site could not be fetched."
+        ]
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "alert: Synthetic: the site could not be fetched."
+      ],
+      "forcedContrast": {
+        "axe_color_contrast_nodes": 7,
+        "computed_text_on_background": [
+          "rgb(0, 0, 159) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgb(255, 255, 255)"
+        ]
+      },
+      "outlineOnEveryStop": true,
+      "serious": [],
+      "other": [],
+      "h1": 1,
+      "skipped": false,
+      "firstIsSkip": true,
+      "tabCount": 3,
+      "tabs": [
+        {
+          "tag": "a",
+          "id": "Skip to main content",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "input",
+          "id": "scan-url",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "button",
+          "id": "Scan Page",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        }
+      ],
+      "form": null,
+      "live": [
+        "alert: Synthetic: the site could not be fetched."
+      ],
+      "hscroll": false,
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+    },
+    {
+      "state": "results",
+      "scheme": "forced-390",
+      "forced": true,
+      "reduced": true,
+      "focusAtEntry": "h2: Moderate — gaps to address",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below."
+      ],
+      "forcedContrast": {
+        "axe_color_contrast_nodes": 114,
+        "computed_text_on_background": [
+          "rgb(0, 0, 159) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgb(255, 255, 255)",
+          "rgb(0, 0, 159) on rgb(255, 255, 255)"
+        ]
+      },
+      "outlineOnEveryStop": true,
+      "serious": [],
+      "other": [],
+      "h1": 1,
+      "skipped": false,
+      "firstIsSkip": true,
+      "tabCount": 9,
+      "tabs": [
+        {
+          "tag": "a",
+          "id": "Skip to main content",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "input",
+          "id": "scan-url",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "button",
+          "id": "Scan Page",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Fix these gaps →",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "input",
+          "id": "report-email",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "button",
+          "id": "Email my report",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "input",
+          "id": "report-email-updates",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Ask Prequire to fix these gaps",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        }
+      ],
+      "form": {
+        "labelVisible": true,
+        "describedby": [
+          "report-email-consent"
+        ],
+        "resolve": true
+      },
+      "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below."
+      ],
+      "hscroll": false,
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+    },
+    {
+      "state": "email-empty-error",
+      "scheme": "forced-390",
+      "forced": true,
+      "reduced": true,
+      "focusAtEntry": "button: Email my report",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below."
+        ],
+        "alert": [
+          "Please enter your email address."
+        ]
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "alert: Please enter your email address."
+      ],
+      "forcedContrast": {
+        "axe_color_contrast_nodes": 115,
+        "computed_text_on_background": [
+          "rgb(0, 0, 159) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgb(255, 255, 255)",
+          "rgb(0, 0, 159) on rgb(255, 255, 255)"
+        ]
+      },
+      "outlineOnEveryStop": true,
+      "serious": [],
+      "other": [],
+      "h1": 1,
+      "skipped": false,
+      "firstIsSkip": true,
+      "tabCount": 9,
+      "tabs": [
+        {
+          "tag": "a",
+          "id": "Skip to main content",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "input",
+          "id": "scan-url",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "button",
+          "id": "Scan Page",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Fix these gaps →",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "input",
+          "id": "report-email",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "button",
+          "id": "Email my report",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "input",
+          "id": "report-email-updates",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Ask Prequire to fix these gaps",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        }
+      ],
+      "form": {
+        "labelVisible": true,
+        "describedby": [
+          "report-email-error"
+        ],
+        "resolve": true
+      },
+      "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "alert: Please enter your email address."
+      ],
+      "hscroll": false,
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+    },
+    {
+      "state": "email-submitting",
+      "scheme": "forced-390",
+      "forced": true,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "alert: Please enter your email address."
+      ],
+      "forcedContrast": {
+        "axe_color_contrast_nodes": 111,
+        "computed_text_on_background": [
+          "rgb(0, 0, 159) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgb(255, 255, 255)",
+          "rgb(0, 0, 159) on rgb(255, 255, 255)",
+          "rgb(96, 0, 0) on rgba(255, 255, 255, 0.4)"
+        ]
+      },
+      "outlineOnEveryStop": true,
+      "serious": [],
+      "other": [],
+      "h1": 1,
+      "skipped": false,
+      "firstIsSkip": true,
+      "tabCount": 6,
+      "tabs": [
+        {
+          "tag": "a",
+          "id": "Skip to main content",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "input",
+          "id": "scan-url",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "button",
+          "id": "Scan Page",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Fix these gaps →",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Ask Prequire to fix these gaps",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        }
+      ],
+      "form": {
+        "labelVisible": true,
+        "describedby": [
+          "report-email-consent"
+        ],
+        "resolve": true
+      },
+      "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below."
+      ],
+      "hscroll": false,
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+    },
+    {
+      "state": "email-done",
+      "scheme": "forced-390",
+      "forced": true,
+      "reduced": true,
+      "focusAtEntry": "nextjs-portal: ",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below.",
+          "Report requested — check your inbox shortly for the full breakdown and recommended next steps."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "alert: Please enter your email address.",
+        "status: Report requested — check your inbox shortly for the full breakdown and recommended next st"
+      ],
+      "forcedContrast": {
+        "axe_color_contrast_nodes": 109,
+        "computed_text_on_background": [
+          "rgb(0, 0, 159) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgb(255, 255, 255)",
+          "rgb(0, 0, 159) on rgb(255, 255, 255)"
+        ]
+      },
+      "outlineOnEveryStop": true,
+      "serious": [],
+      "other": [],
+      "h1": 1,
+      "skipped": false,
+      "firstIsSkip": true,
+      "tabCount": 6,
+      "tabs": [
+        {
+          "tag": "a",
+          "id": "Skip to main content",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "input",
+          "id": "scan-url",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "button",
+          "id": "Scan Page",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Fix these gaps →",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Ask Prequire to fix these gaps",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        }
+      ],
+      "form": null,
+      "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "status: Report requested — check your inbox shortly for the full breakdown and"
+      ],
+      "hscroll": false,
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+    },
+    {
+      "state": "email-server-error",
+      "scheme": "forced-390",
+      "forced": true,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below."
+        ],
+        "alert": [
+          "Synthetic: please enter a valid email address."
+        ]
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "alert: Synthetic: please enter a valid email address."
+      ],
+      "forcedContrast": {
+        "axe_color_contrast_nodes": 115,
+        "computed_text_on_background": [
+          "rgb(0, 0, 159) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgb(255, 255, 255)",
+          "rgb(0, 0, 159) on rgb(255, 255, 255)"
+        ]
+      },
+      "outlineOnEveryStop": true,
+      "serious": [],
+      "other": [],
+      "h1": 1,
+      "skipped": false,
+      "firstIsSkip": true,
+      "tabCount": 9,
+      "tabs": [
+        {
+          "tag": "a",
+          "id": "Skip to main content",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "input",
+          "id": "scan-url",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "button",
+          "id": "Scan Page",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Fix these gaps →",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "input",
+          "id": "report-email",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "button",
+          "id": "Email my report",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "input",
+          "id": "report-email-updates",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Ask Prequire to fix these gaps",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        }
+      ],
+      "form": {
+        "labelVisible": true,
+        "describedby": [
+          "report-email-error"
+        ],
+        "resolve": true
+      },
+      "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "alert: Synthetic: please enter a valid email address."
+      ],
+      "hscroll": false,
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+    },
+    {
+      "state": "email-delivery-failed",
+      "scheme": "forced-390",
+      "forced": true,
+      "reduced": true,
+      "focusAtEntry": "body",
+      "urlField": {
+        "label": "Page URL to scan",
+        "labelVisible": true,
+        "describedby": [],
+        "resolve": true
+      },
+      "liveNow": {
+        "status": [
+          "Scan complete. Score 64 out of 100. Results are below.",
+          "Your request is saved, but queuing the email hit a snag. Your result stays available on this page and at the shareable report link— we'll retry delivery."
+        ],
+        "alert": []
+      },
+      "announced": [
+        "status: Scan started. Results will be announced when ready.",
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "status: Your request is saved, but queuing the email hit a snag. Your result stays available on th"
+      ],
+      "forcedContrast": {
+        "axe_color_contrast_nodes": 109,
+        "computed_text_on_background": [
+          "rgb(0, 0, 159) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgba(255, 255, 255, 0)",
+          "rgb(0, 0, 0) on rgb(255, 255, 255)",
+          "rgb(0, 0, 159) on rgb(255, 255, 255)"
+        ]
+      },
+      "outlineOnEveryStop": true,
+      "serious": [],
+      "other": [],
+      "h1": 1,
+      "skipped": false,
+      "firstIsSkip": true,
+      "tabCount": 6,
+      "tabs": [
+        {
+          "tag": "a",
+          "id": "Skip to main content",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "input",
+          "id": "scan-url",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "button",
+          "id": "Scan Page",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Share this report (opens in a ",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Fix these gaps →",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        },
+        {
+          "tag": "a",
+          "id": "Ask Prequire to fix these gaps",
+          "ring": true,
+          "outline": true,
+          "shadow": false
+        }
+      ],
+      "form": null,
+      "live": [
+        "status: Scan complete. Score 64 out of 100. Results are below.",
+        "status: Your request is saved, but queuing the email hit a snag. Your result s"
+      ],
+      "hscroll": false,
+      "address": "http://localhost:3461/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     }
   ]
 }

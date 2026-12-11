@@ -8,6 +8,6 @@ const src = readFileSync(path.join(process.cwd(), 'app/scan/page.tsx'), 'utf8');
 
 describe('/scan scan error', () => {
   it('renders the scan error in a role="alert" live region', () => {
-    expect(src).toMatch(/\{error && <p role="alert" className="mt-4 text-red-400 text-sm">\{error\}<\/p>\}/);
+    expect(src).toMatch(/\{error && <p id="scan-url-error" role="alert" className="mt-4 text-red-400 text-sm">\{error\}<\/p>\}/);
   });
 });

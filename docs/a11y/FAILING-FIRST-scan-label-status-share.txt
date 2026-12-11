@@ -1,0 +1,2576 @@
+
+ RUN  v4.1.7 C:/Users/David McKinney/Desktop/projects/prequire-scan-pr11-label
+
+ ❯ app/scan/scan-status-live-region.test.ts (4 tests | 3 failed) 27ms
+     × renders one persistent polite status region (always in the DOM, not conditional) 17ms
+     × announces the start and the arrival of results, and clears the status on error 2ms
+     × moves focus to the results heading when the results arrive 2ms
+ ❯ app/scan/scan-url-label.test.ts (3 tests | 3 failed) 24ms
+     × renders a visible label programmatically associated with the URL input 12ms
+     × ties the scan error to the URL input with aria-describedby 5ms
+     × keeps the Scan Page button aligned with the input once the label takes space 2ms
+ ❯ app/scan/share-report-new-tab.test.ts (3 tests | 2 failed) 21ms
+     × says visibly and programmatically that it opens in a new tab 14ms
+     × hides the decorative arrow from assistive technology 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  app/scan/scan-status-live-region.test.ts > /scan scan status announcements > renders one persistent polite status region (always in the DOM, not conditional)
+AssertionError: expected '\'use client\';\r\n\r\nimport { useSt…' to match /\n\s+<p role="status" className="sr…/p>
+
+- Expected:
+/\n\s+<p role="status" className="sr-only">\{announcement\}<\/p>/
+
++ Received:
+"'use client';
+
+import { useState, useRef, useEffect, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
+import type { ScanResult } from '@/lib/scanPrompt';
+import { ScoreGauge, CategoryCard } from '@/components/ScanDisplay';
+import { EmailReportForm } from '@/components/EmailReportForm';
+import { ExtractionResiliencePanel } from '@/components/ExtractionResiliencePanel';
+import { CATEGORIES, scoreLabel, scoreBand } from '@/lib/scanUtils';
+import { track } from '@/lib/track';
+import { FixGapsLink } from '@/components/FixGapsLink';
+import { fixHref } from '@/lib/fixLink';
+import { stripEmailFromAddressBar } from '@/lib/urlPrivacy';
+
+// ── Streaming progress ───────────────────────────────────────
+const STAGES = [
+  { key: 'fetching',   label: 'Fetching page',       pct: 25  },
+  { key: 'analyzing',  label: 'Analyzing content',    pct: 50  },
+  { key: 'scoring',    label: 'Calculating score',    pct: 75  },
+  { key: 'complete',   label: 'Complete',             pct: 100 },
+] as const;
+
+type StageKey = typeof STAGES[number]['key'];
+
+function ScanProgress({ stage, message }: { stage: StageKey | null; message: string }) {
+  const stageIndex = STAGES.findIndex((s) => s.key === stage);
+  const pct = stageIndex >= 0 ? STAGES[stageIndex].pct : 0;
+
+  return (
+    <div className=\"max-w-xl mx-auto mt-8 text-left\">
+      {/* Status message */}
+      <div className=\"flex items-center gap-2 mb-4\">
+        <svg className=\"animate-spin w-4 h-4 text-orange-400 flex-shrink-0\" viewBox=\"0 0 24 24\" fill=\"none\">
+          <circle cx=\"12\" cy=\"12\" r=\"10\" stroke=\"currentColor\" strokeWidth=\"3\" strokeOpacity=\"0.25\" />
+          <path d=\"M12 2a10 10 0 0 1 10 10\" stroke=\"currentColor\" strokeWidth=\"3\" strokeLinecap=\"round\" />
+        </svg>
+        <span className=\"text-sm text-slate-300 font-mono\">{message || 'Starting…'}</span>
+      </div>
+
+      {/* Progress bar */}
+      <div className=\"h-1.5 bg-slate-800 rounded-full overflow-hidden mb-5\">
+        <div
+          className=\"h-full bg-orange-500 rounded-full transition-all duration-500 ease-out\"
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+
+      {/* Step indicators */}
+      <div className=\"flex justify-between\">
+        {STAGES.map((s, i) => {
+          const done = stageIndex >= i;
+          return (
+            <div key={s.key} className=\"flex flex-col items-center gap-1\">
+              <div
+                className={`w-2 h-2 rounded-full transition-colors duration-300 ${
+                  done ? 'bg-orange-500' : 'bg-slate-700'
+                }`}
+              />
+              <span className={`text-xs transition-colors duration-300 ${
+                done ? 'text-slate-300' : 'text-slate-400'
+              }`}>
+                {s.label}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ── Inner page (needs useSearchParams → must be in Suspense) ─
+function ScanPageInner() {
+  const searchParams = useSearchParams();
+  const initialUrl = searchParams.get('url') ?? '';
+  const [url, setUrl] = useState(initialUrl);
+  const [loading, setLoading] = useState(!!initialUrl.trim());
+  const [error, setError] = useState('');
+  const [result, setResult] = useState<ScanResult | null>(null);
+  const [scannedUrl, setScannedUrl] = useState('');
+  const [scanId, setScanId] = useState<string | null>(null);
+  const [streamStage, setStreamStage] = useState<StageKey | null>(null);
+  const [streamMessage, setStreamMessage] = useState('');
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const autoRanRef = useRef(false);
+
+  const utmParams = {
+    utm_source: searchParams.get('utm_source'),
+    utm_medium: searchParams.get('utm_medium'),
+    utm_campaign: searchParams.get('utm_campaign'),
+    utm_content: searchParams.get('utm_content'),
+    utm_term: searchParams.get('utm_term'),
+  };
+
+  async function runScan(urlStr: string) {
+    setLoading(true);
+    setError('');
+    setResult(null);
+    setScanId(null);
+    setStreamStage(null);
+    setStreamMessage('');
+
+    try {
+      const res = await fetch('/api/scan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: urlStr.trim(),
+          ...utmParams,
+        }),
+      });
+
+      if (!res.body) {
+        setError('No response from server. Please try again.');
+        return;
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\\n');
+        buffer = lines.pop() ?? ''; // keep incomplete last line
+
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          let event: Record<string, unknown>;
+          try {
+            event = JSON.parse(line);
+          } catch {
+            continue;
+          }
+
+          const stage = event.stage as string;
+
+          if (stage === 'error') {
+            setError((event.message as string) ?? 'Something went wrong. Please try again.');
+            return;
+          }
+
+          if (stage === 'complete') {
+            const payload = event.data as { result: ScanResult; url: string; scan_id?: string };
+            setStreamStage('complete');
+            setStreamMessage('Complete');
+            setResult(payload.result);
+            setScannedUrl(payload.url);
+            if (payload.scan_id) setScanId(payload.scan_id);
+            track('scan_completed', {
+              surface: 'scan',
+              band: scoreBand(payload.result.overallScore),
+              ...(payload.scan_id ? { scan_id: payload.scan_id } : {}),
+            });
+            setTimeout(
+              () => resultsRef.current?.scrollIntoView({ behavior: 'smooth' }),
+              300
+            );
+            return;
+          }
+
+          setStreamStage(stage as StageKey);
+          setStreamMessage((event.message as string) ?? '');
+        }
+      }
+    } catch {
+      setError('Network error. Please check your connection and try again.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleScan(e: React.FormEvent) {
+    e.preventDefault();
+    if (!url.trim()) return;
+    await runScan(url);
+  }
+
+  useEffect(() => { stripEmailFromAddressBar(); }, []);
+
+  useEffect(() => {
+    if (autoRanRef.current) return;
+    const paramUrl = searchParams.get('url') ?? '';
+    if (!paramUrl.trim()) {
+      setLoading(false);
+      return;
+    }
+    autoRanRef.current = true;
+    runScan(paramUrl);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const label = result ? scoreLabel(result.overallScore) : '';
+  const fix = fixHref({ url: scannedUrl, scanId });
+
+  return (
+    <main id=\"main-content\" className=\"min-h-screen bg-[#060d18] text-slate-100\">
+      {/* Hero */}
+      <section className=\"max-w-3xl mx-auto px-4 pt-20 pb-12 text-center\">
+        <div className=\"inline-flex items-center gap-2 bg-orange-500/10 border border-orange-500/20 rounded-full px-4 py-1.5 mb-6\">
+          <span className=\"w-2 h-2 bg-orange-500 rounded-full animate-pulse\" />
+          <span className=\"text-xs font-mono text-orange-400 uppercase tracking-wider\">
+            Free AEO Audit
+          </span>
+        </div>
+
+        <h1 className=\"text-4xl sm:text-5xl font-bold mb-4 leading-tight\">
+          Is your page ready for
+          <br />
+          <span className=\"text-orange-400\">AI answer engines?</span>
+        </h1>
+
+        <p className=\"text-slate-400 text-lg mb-10\">
+          Paste any URL. Get a free AEO readiness score from content and schema
+          signals and an estimated performance read, plus static accessibility signals shown separately.
+        </p>
+
+        {/* Input form */}
+        <form
+          onSubmit={handleScan}
+          className=\"flex gap-3 max-w-xl mx-auto\"
+        >
+          <input
+            type=\"text\"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder=\"https://yoursite.com/page\"
+            className=\"flex-1 bg-[#0d1525] border border-slate-700 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors font-mono text-sm\"
+            disabled={loading}
+          />
+          <button
+            type=\"submit\"
+            disabled={loading || !url.trim()}
+            className=\"bg-orange-500 hover:bg-orange-400 disabled:bg-orange-500/40 disabled:cursor-not-allowed text-slate-950 font-semibold px-6 py-3 rounded-xl transition-colors whitespace-nowrap\"
+          >
+            {loading ? 'Scanning…' : 'Scan Page'}
+          </button>
+        </form>
+
+        {error && <p role=\"alert\" className=\"mt-4 text-red-400 text-sm\">{error}</p>}
+
+        {loading && (
+          <ScanProgress stage={streamStage} message={streamMessage} />
+        )}
+      </section>
+
+      {/* Results */}
+      {result && (
+        <section ref={resultsRef} className=\"max-w-5xl mx-auto px-4 pb-20\">
+          {/* Score hero card */}
+          <div className=\"bg-[#0d1525] border border-slate-800 rounded-2xl p-8 mb-8 flex flex-col sm:flex-row items-center gap-8\">
+            <ScoreGauge score={result.overallScore} />
+            <div className=\"text-center sm:text-left\">
+              <p className=\"text-xs font-mono text-slate-400 mb-1 truncate max-w-xs\">
+                {scannedUrl}
+              </p>
+              <h2 className=\"text-2xl font-bold mb-2\">{label}</h2>
+              <p className=\"text-slate-400 text-sm leading-relaxed max-w-md\">
+                {result.summary}
+              </p>
+            </div>
+            <div className=\"sm:ml-auto flex-shrink-0 flex flex-col gap-2 items-end\">
+              {scanId && (
+                <a
+                  href={`https://scan.prequire.ai/report/${scanId}`}
+                  target=\"_blank\"
+                  rel=\"noopener noreferrer\"
+                  className=\"text-xs text-slate-400 hover:text-slate-200 transition-colors\"
+                >
+                  Share this report ↗
+                </a>
+              )}
+              <FixGapsLink href={fix} />
+            </div>
+          </div>
+
+          {/* Optional email capture — result above is fully visible either way. Every visitor
+              confirms here before any report is sent (T20 option A: no email in URLs). */}
+          {(
+            <div className=\"mb-8\">
+              <EmailReportForm
+                url={scannedUrl}
+                score={result.overallScore}
+                surface=\"scan\"
+                meta={{
+                  scan_id: scanId,
+                  prompt_version: result.scan_meta?.prompt_version ?? null,
+                  model: result.scan_meta?.model ?? null,
+                }}
+                utm={utmParams}
+              />
+            </div>
+          )}
+
+          {/* Category grid */}
+          <div className=\"grid grid-cols-1 md:grid-cols-2 gap-6\">
+            {CATEGORIES.map(({ key, label, icon }) => (
+              <CategoryCard
+                key={key}
+                categoryKey={key}
+                label={label}
+                icon={icon}
+                data={result.categories[key]}
+                isUnlocked={false}
+                fixHref={fix}
+              />
+            ))}
+          </div>
+
+          {/* Extraction Resilience — reported independently of the AEO score. */}
+          {result.extraction_resilience && (
+            <div className=\"mt-6\">
+              <ExtractionResiliencePanel result={result.extraction_resilience} />
+            </div>
+          )}
+
+          {/* Bottom CTA */}
+          <div className=\"mt-10 bg-gradient-to-r from-orange-500/10 to-orange-600/5 border border-orange-500/20 rounded-2xl p-8 text-center\">
+            <h3 className=\"text-xl font-bold mb-2\">
+              Want help fixing these gaps?
+            </h3>
+            <p className=\"text-slate-400 text-sm mb-5\">
+              Prequire can scope and implement these fixes for you. Send us this
+              report and we will reply by email with options.
+            </p>
+            <FixGapsLink href={fix} label=\"Ask Prequire to fix these gaps\" size=\"lg\" />
+          </div>
+        </section>
+      )}
+    </main>
+  );
+}
+
+// ── Default export — wraps in Suspense for useSearchParams ───
+export default function ScanPage() {
+  return (
+    <Suspense>
+      <ScanPageInner />
+    </Suspense>
+  );
+}
+"
+
+ ❯ app/scan/scan-status-live-region.test.ts:11:17
+      9| describe('/scan scan status announcements', () => {
+     10|   it('renders one persistent polite status region (always in the DOM, …
+     11|     expect(src).toMatch(/\n\s+<p role="status" className="sr-only">\{a…
+       |                 ^
+     12|     expect(src).not.toMatch(/&&\s*\(?\s*<p role="status"/);
+     13|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  app/scan/scan-status-live-region.test.ts > /scan scan status announcements > announces the start and the arrival of results, and clears the status on error
+AssertionError: expected '\'use client\';\r\n\r\nimport { useSt…' to match /setAnnouncement\('Scan started\. Resu…/
+
+- Expected:
+/setAnnouncement\('Scan started\. Results will be announced when ready\.'\)/
+
++ Received:
+"'use client';
+
+import { useState, useRef, useEffect, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
+import type { ScanResult } from '@/lib/scanPrompt';
+import { ScoreGauge, CategoryCard } from '@/components/ScanDisplay';
+import { EmailReportForm } from '@/components/EmailReportForm';
+import { ExtractionResiliencePanel } from '@/components/ExtractionResiliencePanel';
+import { CATEGORIES, scoreLabel, scoreBand } from '@/lib/scanUtils';
+import { track } from '@/lib/track';
+import { FixGapsLink } from '@/components/FixGapsLink';
+import { fixHref } from '@/lib/fixLink';
+import { stripEmailFromAddressBar } from '@/lib/urlPrivacy';
+
+// ── Streaming progress ───────────────────────────────────────
+const STAGES = [
+  { key: 'fetching',   label: 'Fetching page',       pct: 25  },
+  { key: 'analyzing',  label: 'Analyzing content',    pct: 50  },
+  { key: 'scoring',    label: 'Calculating score',    pct: 75  },
+  { key: 'complete',   label: 'Complete',             pct: 100 },
+] as const;
+
+type StageKey = typeof STAGES[number]['key'];
+
+function ScanProgress({ stage, message }: { stage: StageKey | null; message: string }) {
+  const stageIndex = STAGES.findIndex((s) => s.key === stage);
+  const pct = stageIndex >= 0 ? STAGES[stageIndex].pct : 0;
+
+  return (
+    <div className=\"max-w-xl mx-auto mt-8 text-left\">
+      {/* Status message */}
+      <div className=\"flex items-center gap-2 mb-4\">
+        <svg className=\"animate-spin w-4 h-4 text-orange-400 flex-shrink-0\" viewBox=\"0 0 24 24\" fill=\"none\">
+          <circle cx=\"12\" cy=\"12\" r=\"10\" stroke=\"currentColor\" strokeWidth=\"3\" strokeOpacity=\"0.25\" />
+          <path d=\"M12 2a10 10 0 0 1 10 10\" stroke=\"currentColor\" strokeWidth=\"3\" strokeLinecap=\"round\" />
+        </svg>
+        <span className=\"text-sm text-slate-300 font-mono\">{message || 'Starting…'}</span>
+      </div>
+
+      {/* Progress bar */}
+      <div className=\"h-1.5 bg-slate-800 rounded-full overflow-hidden mb-5\">
+        <div
+          className=\"h-full bg-orange-500 rounded-full transition-all duration-500 ease-out\"
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+
+      {/* Step indicators */}
+      <div className=\"flex justify-between\">
+        {STAGES.map((s, i) => {
+          const done = stageIndex >= i;
+          return (
+            <div key={s.key} className=\"flex flex-col items-center gap-1\">
+              <div
+                className={`w-2 h-2 rounded-full transition-colors duration-300 ${
+                  done ? 'bg-orange-500' : 'bg-slate-700'
+                }`}
+              />
+              <span className={`text-xs transition-colors duration-300 ${
+                done ? 'text-slate-300' : 'text-slate-400'
+              }`}>
+                {s.label}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ── Inner page (needs useSearchParams → must be in Suspense) ─
+function ScanPageInner() {
+  const searchParams = useSearchParams();
+  const initialUrl = searchParams.get('url') ?? '';
+  const [url, setUrl] = useState(initialUrl);
+  const [loading, setLoading] = useState(!!initialUrl.trim());
+  const [error, setError] = useState('');
+  const [result, setResult] = useState<ScanResult | null>(null);
+  const [scannedUrl, setScannedUrl] = useState('');
+  const [scanId, setScanId] = useState<string | null>(null);
+  const [streamStage, setStreamStage] = useState<StageKey | null>(null);
+  const [streamMessage, setStreamMessage] = useState('');
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const autoRanRef = useRef(false);
+
+  const utmParams = {
+    utm_source: searchParams.get('utm_source'),
+    utm_medium: searchParams.get('utm_medium'),
+    utm_campaign: searchParams.get('utm_campaign'),
+    utm_content: searchParams.get('utm_content'),
+    utm_term: searchParams.get('utm_term'),
+  };
+
+  async function runScan(urlStr: string) {
+    setLoading(true);
+    setError('');
+    setResult(null);
+    setScanId(null);
+    setStreamStage(null);
+    setStreamMessage('');
+
+    try {
+      const res = await fetch('/api/scan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: urlStr.trim(),
+          ...utmParams,
+        }),
+      });
+
+      if (!res.body) {
+        setError('No response from server. Please try again.');
+        return;
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\\n');
+        buffer = lines.pop() ?? ''; // keep incomplete last line
+
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          let event: Record<string, unknown>;
+          try {
+            event = JSON.parse(line);
+          } catch {
+            continue;
+          }
+
+          const stage = event.stage as string;
+
+          if (stage === 'error') {
+            setError((event.message as string) ?? 'Something went wrong. Please try again.');
+            return;
+          }
+
+          if (stage === 'complete') {
+            const payload = event.data as { result: ScanResult; url: string; scan_id?: string };
+            setStreamStage('complete');
+            setStreamMessage('Complete');
+            setResult(payload.result);
+            setScannedUrl(payload.url);
+            if (payload.scan_id) setScanId(payload.scan_id);
+            track('scan_completed', {
+              surface: 'scan',
+              band: scoreBand(payload.result.overallScore),
+              ...(payload.scan_id ? { scan_id: payload.scan_id } : {}),
+            });
+            setTimeout(
+              () => resultsRef.current?.scrollIntoView({ behavior: 'smooth' }),
+              300
+            );
+            return;
+          }
+
+          setStreamStage(stage as StageKey);
+          setStreamMessage((event.message as string) ?? '');
+        }
+      }
+    } catch {
+      setError('Network error. Please check your connection and try again.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleScan(e: React.FormEvent) {
+    e.preventDefault();
+    if (!url.trim()) return;
+    await runScan(url);
+  }
+
+  useEffect(() => { stripEmailFromAddressBar(); }, []);
+
+  useEffect(() => {
+    if (autoRanRef.current) return;
+    const paramUrl = searchParams.get('url') ?? '';
+    if (!paramUrl.trim()) {
+      setLoading(false);
+      return;
+    }
+    autoRanRef.current = true;
+    runScan(paramUrl);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const label = result ? scoreLabel(result.overallScore) : '';
+  const fix = fixHref({ url: scannedUrl, scanId });
+
+  return (
+    <main id=\"main-content\" className=\"min-h-screen bg-[#060d18] text-slate-100\">
+      {/* Hero */}
+      <section className=\"max-w-3xl mx-auto px-4 pt-20 pb-12 text-center\">
+        <div className=\"inline-flex items-center gap-2 bg-orange-500/10 border border-orange-500/20 rounded-full px-4 py-1.5 mb-6\">
+          <span className=\"w-2 h-2 bg-orange-500 rounded-full animate-pulse\" />
+          <span className=\"text-xs font-mono text-orange-400 uppercase tracking-wider\">
+            Free AEO Audit
+          </span>
+        </div>
+
+        <h1 className=\"text-4xl sm:text-5xl font-bold mb-4 leading-tight\">
+          Is your page ready for
+          <br />
+          <span className=\"text-orange-400\">AI answer engines?</span>
+        </h1>
+
+        <p className=\"text-slate-400 text-lg mb-10\">
+          Paste any URL. Get a free AEO readiness score from content and schema
+          signals and an estimated performance read, plus static accessibility signals shown separately.
+        </p>
+
+        {/* Input form */}
+        <form
+          onSubmit={handleScan}
+          className=\"flex gap-3 max-w-xl mx-auto\"
+        >
+          <input
+            type=\"text\"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder=\"https://yoursite.com/page\"
+            className=\"flex-1 bg-[#0d1525] border border-slate-700 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors font-mono text-sm\"
+            disabled={loading}
+          />
+          <button
+            type=\"submit\"
+            disabled={loading || !url.trim()}
+            className=\"bg-orange-500 hover:bg-orange-400 disabled:bg-orange-500/40 disabled:cursor-not-allowed text-slate-950 font-semibold px-6 py-3 rounded-xl transition-colors whitespace-nowrap\"
+          >
+            {loading ? 'Scanning…' : 'Scan Page'}
+          </button>
+        </form>
+
+        {error && <p role=\"alert\" className=\"mt-4 text-red-400 text-sm\">{error}</p>}
+
+        {loading && (
+          <ScanProgress stage={streamStage} message={streamMessage} />
+        )}
+      </section>
+
+      {/* Results */}
+      {result && (
+        <section ref={resultsRef} className=\"max-w-5xl mx-auto px-4 pb-20\">
+          {/* Score hero card */}
+          <div className=\"bg-[#0d1525] border border-slate-800 rounded-2xl p-8 mb-8 flex flex-col sm:flex-row items-center gap-8\">
+            <ScoreGauge score={result.overallScore} />
+            <div className=\"text-center sm:text-left\">
+              <p className=\"text-xs font-mono text-slate-400 mb-1 truncate max-w-xs\">
+                {scannedUrl}
+              </p>
+              <h2 className=\"text-2xl font-bold mb-2\">{label}</h2>
+              <p className=\"text-slate-400 text-sm leading-relaxed max-w-md\">
+                {result.summary}
+              </p>
+            </div>
+            <div className=\"sm:ml-auto flex-shrink-0 flex flex-col gap-2 items-end\">
+              {scanId && (
+                <a
+                  href={`https://scan.prequire.ai/report/${scanId}`}
+                  target=\"_blank\"
+                  rel=\"noopener noreferrer\"
+                  className=\"text-xs text-slate-400 hover:text-slate-200 transition-colors\"
+                >
+                  Share this report ↗
+                </a>
+              )}
+              <FixGapsLink href={fix} />
+            </div>
+          </div>
+
+          {/* Optional email capture — result above is fully visible either way. Every visitor
+              confirms here before any report is sent (T20 option A: no email in URLs). */}
+          {(
+            <div className=\"mb-8\">
+              <EmailReportForm
+                url={scannedUrl}
+                score={result.overallScore}
+                surface=\"scan\"
+                meta={{
+                  scan_id: scanId,
+                  prompt_version: result.scan_meta?.prompt_version ?? null,
+                  model: result.scan_meta?.model ?? null,
+                }}
+                utm={utmParams}
+              />
+            </div>
+          )}
+
+          {/* Category grid */}
+          <div className=\"grid grid-cols-1 md:grid-cols-2 gap-6\">
+            {CATEGORIES.map(({ key, label, icon }) => (
+              <CategoryCard
+                key={key}
+                categoryKey={key}
+                label={label}
+                icon={icon}
+                data={result.categories[key]}
+                isUnlocked={false}
+                fixHref={fix}
+              />
+            ))}
+          </div>
+
+          {/* Extraction Resilience — reported independently of the AEO score. */}
+          {result.extraction_resilience && (
+            <div className=\"mt-6\">
+              <ExtractionResiliencePanel result={result.extraction_resilience} />
+            </div>
+          )}
+
+          {/* Bottom CTA */}
+          <div className=\"mt-10 bg-gradient-to-r from-orange-500/10 to-orange-600/5 border border-orange-500/20 rounded-2xl p-8 text-center\">
+            <h3 className=\"text-xl font-bold mb-2\">
+              Want help fixing these gaps?
+            </h3>
+            <p className=\"text-slate-400 text-sm mb-5\">
+              Prequire can scope and implement these fixes for you. Send us this
+              report and we will reply by email with options.
+            </p>
+            <FixGapsLink href={fix} label=\"Ask Prequire to fix these gaps\" size=\"lg\" />
+          </div>
+        </section>
+      )}
+    </main>
+  );
+}
+
+// ── Default export — wraps in Suspense for useSearchParams ───
+export default function ScanPage() {
+  return (
+    <Suspense>
+      <ScanPageInner />
+    </Suspense>
+  );
+}
+"
+
+ ❯ app/scan/scan-status-live-region.test.ts:16:17
+     14|
+     15|   it('announces the start and the arrival of results, and clears the s…
+     16|     expect(src).toMatch(/setAnnouncement\('Scan started\. Results will…
+       |                 ^
+     17|     expect(src).toMatch(/setAnnouncement\(`Scan complete\. Score \$\{p…
+     18|     expect((src.match(/setAnnouncement\(''\)/g) ?? []).length).toBeGre…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  app/scan/scan-status-live-region.test.ts > /scan scan status announcements > moves focus to the results heading when the results arrive
+AssertionError: expected '\'use client\';\r\n\r\nimport { useSt…' to match /<h2 ref=\{resultsHeadingRef\} tabInde…/
+
+- Expected:
+/<h2 ref=\{resultsHeadingRef\} tabIndex=\{-1\}/
+
++ Received:
+"'use client';
+
+import { useState, useRef, useEffect, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
+import type { ScanResult } from '@/lib/scanPrompt';
+import { ScoreGauge, CategoryCard } from '@/components/ScanDisplay';
+import { EmailReportForm } from '@/components/EmailReportForm';
+import { ExtractionResiliencePanel } from '@/components/ExtractionResiliencePanel';
+import { CATEGORIES, scoreLabel, scoreBand } from '@/lib/scanUtils';
+import { track } from '@/lib/track';
+import { FixGapsLink } from '@/components/FixGapsLink';
+import { fixHref } from '@/lib/fixLink';
+import { stripEmailFromAddressBar } from '@/lib/urlPrivacy';
+
+// ── Streaming progress ───────────────────────────────────────
+const STAGES = [
+  { key: 'fetching',   label: 'Fetching page',       pct: 25  },
+  { key: 'analyzing',  label: 'Analyzing content',    pct: 50  },
+  { key: 'scoring',    label: 'Calculating score',    pct: 75  },
+  { key: 'complete',   label: 'Complete',             pct: 100 },
+] as const;
+
+type StageKey = typeof STAGES[number]['key'];
+
+function ScanProgress({ stage, message }: { stage: StageKey | null; message: string }) {
+  const stageIndex = STAGES.findIndex((s) => s.key === stage);
+  const pct = stageIndex >= 0 ? STAGES[stageIndex].pct : 0;
+
+  return (
+    <div className=\"max-w-xl mx-auto mt-8 text-left\">
+      {/* Status message */}
+      <div className=\"flex items-center gap-2 mb-4\">
+        <svg className=\"animate-spin w-4 h-4 text-orange-400 flex-shrink-0\" viewBox=\"0 0 24 24\" fill=\"none\">
+          <circle cx=\"12\" cy=\"12\" r=\"10\" stroke=\"currentColor\" strokeWidth=\"3\" strokeOpacity=\"0.25\" />
+          <path d=\"M12 2a10 10 0 0 1 10 10\" stroke=\"currentColor\" strokeWidth=\"3\" strokeLinecap=\"round\" />
+        </svg>
+        <span className=\"text-sm text-slate-300 font-mono\">{message || 'Starting…'}</span>
+      </div>
+
+      {/* Progress bar */}
+      <div className=\"h-1.5 bg-slate-800 rounded-full overflow-hidden mb-5\">
+        <div
+          className=\"h-full bg-orange-500 rounded-full transition-all duration-500 ease-out\"
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+
+      {/* Step indicators */}
+      <div className=\"flex justify-between\">
+        {STAGES.map((s, i) => {
+          const done = stageIndex >= i;
+          return (
+            <div key={s.key} className=\"flex flex-col items-center gap-1\">
+              <div
+                className={`w-2 h-2 rounded-full transition-colors duration-300 ${
+                  done ? 'bg-orange-500' : 'bg-slate-700'
+                }`}
+              />
+              <span className={`text-xs transition-colors duration-300 ${
+                done ? 'text-slate-300' : 'text-slate-400'
+              }`}>
+                {s.label}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ── Inner page (needs useSearchParams → must be in Suspense) ─
+function ScanPageInner() {
+  const searchParams = useSearchParams();
+  const initialUrl = searchParams.get('url') ?? '';
+  const [url, setUrl] = useState(initialUrl);
+  const [loading, setLoading] = useState(!!initialUrl.trim());
+  const [error, setError] = useState('');
+  const [result, setResult] = useState<ScanResult | null>(null);
+  const [scannedUrl, setScannedUrl] = useState('');
+  const [scanId, setScanId] = useState<string | null>(null);
+  const [streamStage, setStreamStage] = useState<StageKey | null>(null);
+  const [streamMessage, setStreamMessage] = useState('');
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const autoRanRef = useRef(false);
+
+  const utmParams = {
+    utm_source: searchParams.get('utm_source'),
+    utm_medium: searchParams.get('utm_medium'),
+    utm_campaign: searchParams.get('utm_campaign'),
+    utm_content: searchParams.get('utm_content'),
+    utm_term: searchParams.get('utm_term'),
+  };
+
+  async function runScan(urlStr: string) {
+    setLoading(true);
+    setError('');
+    setResult(null);
+    setScanId(null);
+    setStreamStage(null);
+    setStreamMessage('');
+
+    try {
+      const res = await fetch('/api/scan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: urlStr.trim(),
+          ...utmParams,
+        }),
+      });
+
+      if (!res.body) {
+        setError('No response from server. Please try again.');
+        return;
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\\n');
+        buffer = lines.pop() ?? ''; // keep incomplete last line
+
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          let event: Record<string, unknown>;
+          try {
+            event = JSON.parse(line);
+          } catch {
+            continue;
+          }
+
+          const stage = event.stage as string;
+
+          if (stage === 'error') {
+            setError((event.message as string) ?? 'Something went wrong. Please try again.');
+            return;
+          }
+
+          if (stage === 'complete') {
+            const payload = event.data as { result: ScanResult; url: string; scan_id?: string };
+            setStreamStage('complete');
+            setStreamMessage('Complete');
+            setResult(payload.result);
+            setScannedUrl(payload.url);
+            if (payload.scan_id) setScanId(payload.scan_id);
+            track('scan_completed', {
+              surface: 'scan',
+              band: scoreBand(payload.result.overallScore),
+              ...(payload.scan_id ? { scan_id: payload.scan_id } : {}),
+            });
+            setTimeout(
+              () => resultsRef.current?.scrollIntoView({ behavior: 'smooth' }),
+              300
+            );
+            return;
+          }
+
+          setStreamStage(stage as StageKey);
+          setStreamMessage((event.message as string) ?? '');
+        }
+      }
+    } catch {
+      setError('Network error. Please check your connection and try again.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleScan(e: React.FormEvent) {
+    e.preventDefault();
+    if (!url.trim()) return;
+    await runScan(url);
+  }
+
+  useEffect(() => { stripEmailFromAddressBar(); }, []);
+
+  useEffect(() => {
+    if (autoRanRef.current) return;
+    const paramUrl = searchParams.get('url') ?? '';
+    if (!paramUrl.trim()) {
+      setLoading(false);
+      return;
+    }
+    autoRanRef.current = true;
+    runScan(paramUrl);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const label = result ? scoreLabel(result.overallScore) : '';
+  const fix = fixHref({ url: scannedUrl, scanId });
+
+  return (
+    <main id=\"main-content\" className=\"min-h-screen bg-[#060d18] text-slate-100\">
+      {/* Hero */}
+      <section className=\"max-w-3xl mx-auto px-4 pt-20 pb-12 text-center\">
+        <div className=\"inline-flex items-center gap-2 bg-orange-500/10 border border-orange-500/20 rounded-full px-4 py-1.5 mb-6\">
+          <span className=\"w-2 h-2 bg-orange-500 rounded-full animate-pulse\" />
+          <span className=\"text-xs font-mono text-orange-400 uppercase tracking-wider\">
+            Free AEO Audit
+          </span>
+        </div>
+
+        <h1 className=\"text-4xl sm:text-5xl font-bold mb-4 leading-tight\">
+          Is your page ready for
+          <br />
+          <span className=\"text-orange-400\">AI answer engines?</span>
+        </h1>
+
+        <p className=\"text-slate-400 text-lg mb-10\">
+          Paste any URL. Get a free AEO readiness score from content and schema
+          signals and an estimated performance read, plus static accessibility signals shown separately.
+        </p>
+
+        {/* Input form */}
+        <form
+          onSubmit={handleScan}
+          className=\"flex gap-3 max-w-xl mx-auto\"
+        >
+          <input
+            type=\"text\"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder=\"https://yoursite.com/page\"
+            className=\"flex-1 bg-[#0d1525] border border-slate-700 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors font-mono text-sm\"
+            disabled={loading}
+          />
+          <button
+            type=\"submit\"
+            disabled={loading || !url.trim()}
+            className=\"bg-orange-500 hover:bg-orange-400 disabled:bg-orange-500/40 disabled:cursor-not-allowed text-slate-950 font-semibold px-6 py-3 rounded-xl transition-colors whitespace-nowrap\"
+          >
+            {loading ? 'Scanning…' : 'Scan Page'}
+          </button>
+        </form>
+
+        {error && <p role=\"alert\" className=\"mt-4 text-red-400 text-sm\">{error}</p>}
+
+        {loading && (
+          <ScanProgress stage={streamStage} message={streamMessage} />
+        )}
+      </section>
+
+      {/* Results */}
+      {result && (
+        <section ref={resultsRef} className=\"max-w-5xl mx-auto px-4 pb-20\">
+          {/* Score hero card */}
+          <div className=\"bg-[#0d1525] border border-slate-800 rounded-2xl p-8 mb-8 flex flex-col sm:flex-row items-center gap-8\">
+            <ScoreGauge score={result.overallScore} />
+            <div className=\"text-center sm:text-left\">
+              <p className=\"text-xs font-mono text-slate-400 mb-1 truncate max-w-xs\">
+                {scannedUrl}
+              </p>
+              <h2 className=\"text-2xl font-bold mb-2\">{label}</h2>
+              <p className=\"text-slate-400 text-sm leading-relaxed max-w-md\">
+                {result.summary}
+              </p>
+            </div>
+            <div className=\"sm:ml-auto flex-shrink-0 flex flex-col gap-2 items-end\">
+              {scanId && (
+                <a
+                  href={`https://scan.prequire.ai/report/${scanId}`}
+                  target=\"_blank\"
+                  rel=\"noopener noreferrer\"
+                  className=\"text-xs text-slate-400 hover:text-slate-200 transition-colors\"
+                >
+                  Share this report ↗
+                </a>
+              )}
+              <FixGapsLink href={fix} />
+            </div>
+          </div>
+
+          {/* Optional email capture — result above is fully visible either way. Every visitor
+              confirms here before any report is sent (T20 option A: no email in URLs). */}
+          {(
+            <div className=\"mb-8\">
+              <EmailReportForm
+                url={scannedUrl}
+                score={result.overallScore}
+                surface=\"scan\"
+                meta={{
+                  scan_id: scanId,
+                  prompt_version: result.scan_meta?.prompt_version ?? null,
+                  model: result.scan_meta?.model ?? null,
+                }}
+                utm={utmParams}
+              />
+            </div>
+          )}
+
+          {/* Category grid */}
+          <div className=\"grid grid-cols-1 md:grid-cols-2 gap-6\">
+            {CATEGORIES.map(({ key, label, icon }) => (
+              <CategoryCard
+                key={key}
+                categoryKey={key}
+                label={label}
+                icon={icon}
+                data={result.categories[key]}
+                isUnlocked={false}
+                fixHref={fix}
+              />
+            ))}
+          </div>
+
+          {/* Extraction Resilience — reported independently of the AEO score. */}
+          {result.extraction_resilience && (
+            <div className=\"mt-6\">
+              <ExtractionResiliencePanel result={result.extraction_resilience} />
+            </div>
+          )}
+
+          {/* Bottom CTA */}
+          <div className=\"mt-10 bg-gradient-to-r from-orange-500/10 to-orange-600/5 border border-orange-500/20 rounded-2xl p-8 text-center\">
+            <h3 className=\"text-xl font-bold mb-2\">
+              Want help fixing these gaps?
+            </h3>
+            <p className=\"text-slate-400 text-sm mb-5\">
+              Prequire can scope and implement these fixes for you. Send us this
+              report and we will reply by email with options.
+            </p>
+            <FixGapsLink href={fix} label=\"Ask Prequire to fix these gaps\" size=\"lg\" />
+          </div>
+        </section>
+      )}
+    </main>
+  );
+}
+
+// ── Default export — wraps in Suspense for useSearchParams ───
+export default function ScanPage() {
+  return (
+    <Suspense>
+      <ScanPageInner />
+    </Suspense>
+  );
+}
+"
+
+ ❯ app/scan/scan-status-live-region.test.ts:28:17
+     26|
+     27|   it('moves focus to the results heading when the results arrive', () …
+     28|     expect(src).toMatch(/<h2 ref=\{resultsHeadingRef\} tabIndex=\{-1\}…
+       |                 ^
+     29|     expect(src).toMatch(/resultsHeadingRef\.current\?\.focus\(\{ preve…
+     30|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+
+ FAIL  app/scan/scan-url-label.test.ts > /scan URL field label > renders a visible label programmatically associated with the URL input
+AssertionError: expected null not to be null
+ ❯ app/scan/scan-url-label.test.ts:13:23
+     11|   it('renders a visible label programmatically associated with the URL…
+     12|     const label = src.match(/<label htmlFor="scan-url"[^>]*>\s*Page UR…
+     13|     expect(label).not.toBeNull();
+       |                       ^
+     14|     expect(label![0]).not.toMatch(/sr-only/);
+     15|     expect(label![0]).toMatch(/className="block text-xs text-slate-300…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+
+ FAIL  app/scan/scan-url-label.test.ts > /scan URL field label > ties the scan error to the URL input with aria-describedby
+AssertionError: expected '\'use client\';\r\n\r\nimport { useSt…' to match /aria-describedby=\{error \? 'scan-url…/
+
+- Expected:
+/aria-describedby=\{error \? 'scan-url-error' : undefined\}/
+
++ Received:
+"'use client';
+
+import { useState, useRef, useEffect, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
+import type { ScanResult } from '@/lib/scanPrompt';
+import { ScoreGauge, CategoryCard } from '@/components/ScanDisplay';
+import { EmailReportForm } from '@/components/EmailReportForm';
+import { ExtractionResiliencePanel } from '@/components/ExtractionResiliencePanel';
+import { CATEGORIES, scoreLabel, scoreBand } from '@/lib/scanUtils';
+import { track } from '@/lib/track';
+import { FixGapsLink } from '@/components/FixGapsLink';
+import { fixHref } from '@/lib/fixLink';
+import { stripEmailFromAddressBar } from '@/lib/urlPrivacy';
+
+// ── Streaming progress ───────────────────────────────────────
+const STAGES = [
+  { key: 'fetching',   label: 'Fetching page',       pct: 25  },
+  { key: 'analyzing',  label: 'Analyzing content',    pct: 50  },
+  { key: 'scoring',    label: 'Calculating score',    pct: 75  },
+  { key: 'complete',   label: 'Complete',             pct: 100 },
+] as const;
+
+type StageKey = typeof STAGES[number]['key'];
+
+function ScanProgress({ stage, message }: { stage: StageKey | null; message: string }) {
+  const stageIndex = STAGES.findIndex((s) => s.key === stage);
+  const pct = stageIndex >= 0 ? STAGES[stageIndex].pct : 0;
+
+  return (
+    <div className=\"max-w-xl mx-auto mt-8 text-left\">
+      {/* Status message */}
+      <div className=\"flex items-center gap-2 mb-4\">
+        <svg className=\"animate-spin w-4 h-4 text-orange-400 flex-shrink-0\" viewBox=\"0 0 24 24\" fill=\"none\">
+          <circle cx=\"12\" cy=\"12\" r=\"10\" stroke=\"currentColor\" strokeWidth=\"3\" strokeOpacity=\"0.25\" />
+          <path d=\"M12 2a10 10 0 0 1 10 10\" stroke=\"currentColor\" strokeWidth=\"3\" strokeLinecap=\"round\" />
+        </svg>
+        <span className=\"text-sm text-slate-300 font-mono\">{message || 'Starting…'}</span>
+      </div>
+
+      {/* Progress bar */}
+      <div className=\"h-1.5 bg-slate-800 rounded-full overflow-hidden mb-5\">
+        <div
+          className=\"h-full bg-orange-500 rounded-full transition-all duration-500 ease-out\"
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+
+      {/* Step indicators */}
+      <div className=\"flex justify-between\">
+        {STAGES.map((s, i) => {
+          const done = stageIndex >= i;
+          return (
+            <div key={s.key} className=\"flex flex-col items-center gap-1\">
+              <div
+                className={`w-2 h-2 rounded-full transition-colors duration-300 ${
+                  done ? 'bg-orange-500' : 'bg-slate-700'
+                }`}
+              />
+              <span className={`text-xs transition-colors duration-300 ${
+                done ? 'text-slate-300' : 'text-slate-400'
+              }`}>
+                {s.label}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ── Inner page (needs useSearchParams → must be in Suspense) ─
+function ScanPageInner() {
+  const searchParams = useSearchParams();
+  const initialUrl = searchParams.get('url') ?? '';
+  const [url, setUrl] = useState(initialUrl);
+  const [loading, setLoading] = useState(!!initialUrl.trim());
+  const [error, setError] = useState('');
+  const [result, setResult] = useState<ScanResult | null>(null);
+  const [scannedUrl, setScannedUrl] = useState('');
+  const [scanId, setScanId] = useState<string | null>(null);
+  const [streamStage, setStreamStage] = useState<StageKey | null>(null);
+  const [streamMessage, setStreamMessage] = useState('');
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const autoRanRef = useRef(false);
+
+  const utmParams = {
+    utm_source: searchParams.get('utm_source'),
+    utm_medium: searchParams.get('utm_medium'),
+    utm_campaign: searchParams.get('utm_campaign'),
+    utm_content: searchParams.get('utm_content'),
+    utm_term: searchParams.get('utm_term'),
+  };
+
+  async function runScan(urlStr: string) {
+    setLoading(true);
+    setError('');
+    setResult(null);
+    setScanId(null);
+    setStreamStage(null);
+    setStreamMessage('');
+
+    try {
+      const res = await fetch('/api/scan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: urlStr.trim(),
+          ...utmParams,
+        }),
+      });
+
+      if (!res.body) {
+        setError('No response from server. Please try again.');
+        return;
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\\n');
+        buffer = lines.pop() ?? ''; // keep incomplete last line
+
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          let event: Record<string, unknown>;
+          try {
+            event = JSON.parse(line);
+          } catch {
+            continue;
+          }
+
+          const stage = event.stage as string;
+
+          if (stage === 'error') {
+            setError((event.message as string) ?? 'Something went wrong. Please try again.');
+            return;
+          }
+
+          if (stage === 'complete') {
+            const payload = event.data as { result: ScanResult; url: string; scan_id?: string };
+            setStreamStage('complete');
+            setStreamMessage('Complete');
+            setResult(payload.result);
+            setScannedUrl(payload.url);
+            if (payload.scan_id) setScanId(payload.scan_id);
+            track('scan_completed', {
+              surface: 'scan',
+              band: scoreBand(payload.result.overallScore),
+              ...(payload.scan_id ? { scan_id: payload.scan_id } : {}),
+            });
+            setTimeout(
+              () => resultsRef.current?.scrollIntoView({ behavior: 'smooth' }),
+              300
+            );
+            return;
+          }
+
+          setStreamStage(stage as StageKey);
+          setStreamMessage((event.message as string) ?? '');
+        }
+      }
+    } catch {
+      setError('Network error. Please check your connection and try again.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleScan(e: React.FormEvent) {
+    e.preventDefault();
+    if (!url.trim()) return;
+    await runScan(url);
+  }
+
+  useEffect(() => { stripEmailFromAddressBar(); }, []);
+
+  useEffect(() => {
+    if (autoRanRef.current) return;
+    const paramUrl = searchParams.get('url') ?? '';
+    if (!paramUrl.trim()) {
+      setLoading(false);
+      return;
+    }
+    autoRanRef.current = true;
+    runScan(paramUrl);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const label = result ? scoreLabel(result.overallScore) : '';
+  const fix = fixHref({ url: scannedUrl, scanId });
+
+  return (
+    <main id=\"main-content\" className=\"min-h-screen bg-[#060d18] text-slate-100\">
+      {/* Hero */}
+      <section className=\"max-w-3xl mx-auto px-4 pt-20 pb-12 text-center\">
+        <div className=\"inline-flex items-center gap-2 bg-orange-500/10 border border-orange-500/20 rounded-full px-4 py-1.5 mb-6\">
+          <span className=\"w-2 h-2 bg-orange-500 rounded-full animate-pulse\" />
+          <span className=\"text-xs font-mono text-orange-400 uppercase tracking-wider\">
+            Free AEO Audit
+          </span>
+        </div>
+
+        <h1 className=\"text-4xl sm:text-5xl font-bold mb-4 leading-tight\">
+          Is your page ready for
+          <br />
+          <span className=\"text-orange-400\">AI answer engines?</span>
+        </h1>
+
+        <p className=\"text-slate-400 text-lg mb-10\">
+          Paste any URL. Get a free AEO readiness score from content and schema
+          signals and an estimated performance read, plus static accessibility signals shown separately.
+        </p>
+
+        {/* Input form */}
+        <form
+          onSubmit={handleScan}
+          className=\"flex gap-3 max-w-xl mx-auto\"
+        >
+          <input
+            type=\"text\"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder=\"https://yoursite.com/page\"
+            className=\"flex-1 bg-[#0d1525] border border-slate-700 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors font-mono text-sm\"
+            disabled={loading}
+          />
+          <button
+            type=\"submit\"
+            disabled={loading || !url.trim()}
+            className=\"bg-orange-500 hover:bg-orange-400 disabled:bg-orange-500/40 disabled:cursor-not-allowed text-slate-950 font-semibold px-6 py-3 rounded-xl transition-colors whitespace-nowrap\"
+          >
+            {loading ? 'Scanning…' : 'Scan Page'}
+          </button>
+        </form>
+
+        {error && <p role=\"alert\" className=\"mt-4 text-red-400 text-sm\">{error}</p>}
+
+        {loading && (
+          <ScanProgress stage={streamStage} message={streamMessage} />
+        )}
+      </section>
+
+      {/* Results */}
+      {result && (
+        <section ref={resultsRef} className=\"max-w-5xl mx-auto px-4 pb-20\">
+          {/* Score hero card */}
+          <div className=\"bg-[#0d1525] border border-slate-800 rounded-2xl p-8 mb-8 flex flex-col sm:flex-row items-center gap-8\">
+            <ScoreGauge score={result.overallScore} />
+            <div className=\"text-center sm:text-left\">
+              <p className=\"text-xs font-mono text-slate-400 mb-1 truncate max-w-xs\">
+                {scannedUrl}
+              </p>
+              <h2 className=\"text-2xl font-bold mb-2\">{label}</h2>
+              <p className=\"text-slate-400 text-sm leading-relaxed max-w-md\">
+                {result.summary}
+              </p>
+            </div>
+            <div className=\"sm:ml-auto flex-shrink-0 flex flex-col gap-2 items-end\">
+              {scanId && (
+                <a
+                  href={`https://scan.prequire.ai/report/${scanId}`}
+                  target=\"_blank\"
+                  rel=\"noopener noreferrer\"
+                  className=\"text-xs text-slate-400 hover:text-slate-200 transition-colors\"
+                >
+                  Share this report ↗
+                </a>
+              )}
+              <FixGapsLink href={fix} />
+            </div>
+          </div>
+
+          {/* Optional email capture — result above is fully visible either way. Every visitor
+              confirms here before any report is sent (T20 option A: no email in URLs). */}
+          {(
+            <div className=\"mb-8\">
+              <EmailReportForm
+                url={scannedUrl}
+                score={result.overallScore}
+                surface=\"scan\"
+                meta={{
+                  scan_id: scanId,
+                  prompt_version: result.scan_meta?.prompt_version ?? null,
+                  model: result.scan_meta?.model ?? null,
+                }}
+                utm={utmParams}
+              />
+            </div>
+          )}
+
+          {/* Category grid */}
+          <div className=\"grid grid-cols-1 md:grid-cols-2 gap-6\">
+            {CATEGORIES.map(({ key, label, icon }) => (
+              <CategoryCard
+                key={key}
+                categoryKey={key}
+                label={label}
+                icon={icon}
+                data={result.categories[key]}
+                isUnlocked={false}
+                fixHref={fix}
+              />
+            ))}
+          </div>
+
+          {/* Extraction Resilience — reported independently of the AEO score. */}
+          {result.extraction_resilience && (
+            <div className=\"mt-6\">
+              <ExtractionResiliencePanel result={result.extraction_resilience} />
+            </div>
+          )}
+
+          {/* Bottom CTA */}
+          <div className=\"mt-10 bg-gradient-to-r from-orange-500/10 to-orange-600/5 border border-orange-500/20 rounded-2xl p-8 text-center\">
+            <h3 className=\"text-xl font-bold mb-2\">
+              Want help fixing these gaps?
+            </h3>
+            <p className=\"text-slate-400 text-sm mb-5\">
+              Prequire can scope and implement these fixes for you. Send us this
+              report and we will reply by email with options.
+            </p>
+            <FixGapsLink href={fix} label=\"Ask Prequire to fix these gaps\" size=\"lg\" />
+          </div>
+        </section>
+      )}
+    </main>
+  );
+}
+
+// ── Default export — wraps in Suspense for useSearchParams ───
+export default function ScanPage() {
+  return (
+    <Suspense>
+      <ScanPageInner />
+    </Suspense>
+  );
+}
+"
+
+ ❯ app/scan/scan-url-label.test.ts:20:17
+     18|
+     19|   it('ties the scan error to the URL input with aria-describedby', () …
+     20|     expect(src).toMatch(/aria-describedby=\{error \? 'scan-url-error' …
+       |                 ^
+     21|     expect(src).toMatch(/<p id="scan-url-error" role="alert"/);
+     22|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+
+ FAIL  app/scan/scan-url-label.test.ts > /scan URL field label > keeps the Scan Page button aligned with the input once the label takes space
+AssertionError: expected '\'use client\';\r\n\r\nimport { useSt…' to match /className="flex items-end gap-3 max-w…/
+
+- Expected:
+/className="flex items-end gap-3 max-w-xl mx-auto"/
+
++ Received:
+"'use client';
+
+import { useState, useRef, useEffect, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
+import type { ScanResult } from '@/lib/scanPrompt';
+import { ScoreGauge, CategoryCard } from '@/components/ScanDisplay';
+import { EmailReportForm } from '@/components/EmailReportForm';
+import { ExtractionResiliencePanel } from '@/components/ExtractionResiliencePanel';
+import { CATEGORIES, scoreLabel, scoreBand } from '@/lib/scanUtils';
+import { track } from '@/lib/track';
+import { FixGapsLink } from '@/components/FixGapsLink';
+import { fixHref } from '@/lib/fixLink';
+import { stripEmailFromAddressBar } from '@/lib/urlPrivacy';
+
+// ── Streaming progress ───────────────────────────────────────
+const STAGES = [
+  { key: 'fetching',   label: 'Fetching page',       pct: 25  },
+  { key: 'analyzing',  label: 'Analyzing content',    pct: 50  },
+  { key: 'scoring',    label: 'Calculating score',    pct: 75  },
+  { key: 'complete',   label: 'Complete',             pct: 100 },
+] as const;
+
+type StageKey = typeof STAGES[number]['key'];
+
+function ScanProgress({ stage, message }: { stage: StageKey | null; message: string }) {
+  const stageIndex = STAGES.findIndex((s) => s.key === stage);
+  const pct = stageIndex >= 0 ? STAGES[stageIndex].pct : 0;
+
+  return (
+    <div className=\"max-w-xl mx-auto mt-8 text-left\">
+      {/* Status message */}
+      <div className=\"flex items-center gap-2 mb-4\">
+        <svg className=\"animate-spin w-4 h-4 text-orange-400 flex-shrink-0\" viewBox=\"0 0 24 24\" fill=\"none\">
+          <circle cx=\"12\" cy=\"12\" r=\"10\" stroke=\"currentColor\" strokeWidth=\"3\" strokeOpacity=\"0.25\" />
+          <path d=\"M12 2a10 10 0 0 1 10 10\" stroke=\"currentColor\" strokeWidth=\"3\" strokeLinecap=\"round\" />
+        </svg>
+        <span className=\"text-sm text-slate-300 font-mono\">{message || 'Starting…'}</span>
+      </div>
+
+      {/* Progress bar */}
+      <div className=\"h-1.5 bg-slate-800 rounded-full overflow-hidden mb-5\">
+        <div
+          className=\"h-full bg-orange-500 rounded-full transition-all duration-500 ease-out\"
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+
+      {/* Step indicators */}
+      <div className=\"flex justify-between\">
+        {STAGES.map((s, i) => {
+          const done = stageIndex >= i;
+          return (
+            <div key={s.key} className=\"flex flex-col items-center gap-1\">
+              <div
+                className={`w-2 h-2 rounded-full transition-colors duration-300 ${
+                  done ? 'bg-orange-500' : 'bg-slate-700'
+                }`}
+              />
+              <span className={`text-xs transition-colors duration-300 ${
+                done ? 'text-slate-300' : 'text-slate-400'
+              }`}>
+                {s.label}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ── Inner page (needs useSearchParams → must be in Suspense) ─
+function ScanPageInner() {
+  const searchParams = useSearchParams();
+  const initialUrl = searchParams.get('url') ?? '';
+  const [url, setUrl] = useState(initialUrl);
+  const [loading, setLoading] = useState(!!initialUrl.trim());
+  const [error, setError] = useState('');
+  const [result, setResult] = useState<ScanResult | null>(null);
+  const [scannedUrl, setScannedUrl] = useState('');
+  const [scanId, setScanId] = useState<string | null>(null);
+  const [streamStage, setStreamStage] = useState<StageKey | null>(null);
+  const [streamMessage, setStreamMessage] = useState('');
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const autoRanRef = useRef(false);
+
+  const utmParams = {
+    utm_source: searchParams.get('utm_source'),
+    utm_medium: searchParams.get('utm_medium'),
+    utm_campaign: searchParams.get('utm_campaign'),
+    utm_content: searchParams.get('utm_content'),
+    utm_term: searchParams.get('utm_term'),
+  };
+
+  async function runScan(urlStr: string) {
+    setLoading(true);
+    setError('');
+    setResult(null);
+    setScanId(null);
+    setStreamStage(null);
+    setStreamMessage('');
+
+    try {
+      const res = await fetch('/api/scan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: urlStr.trim(),
+          ...utmParams,
+        }),
+      });
+
+      if (!res.body) {
+        setError('No response from server. Please try again.');
+        return;
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\\n');
+        buffer = lines.pop() ?? ''; // keep incomplete last line
+
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          let event: Record<string, unknown>;
+          try {
+            event = JSON.parse(line);
+          } catch {
+            continue;
+          }
+
+          const stage = event.stage as string;
+
+          if (stage === 'error') {
+            setError((event.message as string) ?? 'Something went wrong. Please try again.');
+            return;
+          }
+
+          if (stage === 'complete') {
+            const payload = event.data as { result: ScanResult; url: string; scan_id?: string };
+            setStreamStage('complete');
+            setStreamMessage('Complete');
+            setResult(payload.result);
+            setScannedUrl(payload.url);
+            if (payload.scan_id) setScanId(payload.scan_id);
+            track('scan_completed', {
+              surface: 'scan',
+              band: scoreBand(payload.result.overallScore),
+              ...(payload.scan_id ? { scan_id: payload.scan_id } : {}),
+            });
+            setTimeout(
+              () => resultsRef.current?.scrollIntoView({ behavior: 'smooth' }),
+              300
+            );
+            return;
+          }
+
+          setStreamStage(stage as StageKey);
+          setStreamMessage((event.message as string) ?? '');
+        }
+      }
+    } catch {
+      setError('Network error. Please check your connection and try again.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleScan(e: React.FormEvent) {
+    e.preventDefault();
+    if (!url.trim()) return;
+    await runScan(url);
+  }
+
+  useEffect(() => { stripEmailFromAddressBar(); }, []);
+
+  useEffect(() => {
+    if (autoRanRef.current) return;
+    const paramUrl = searchParams.get('url') ?? '';
+    if (!paramUrl.trim()) {
+      setLoading(false);
+      return;
+    }
+    autoRanRef.current = true;
+    runScan(paramUrl);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const label = result ? scoreLabel(result.overallScore) : '';
+  const fix = fixHref({ url: scannedUrl, scanId });
+
+  return (
+    <main id=\"main-content\" className=\"min-h-screen bg-[#060d18] text-slate-100\">
+      {/* Hero */}
+      <section className=\"max-w-3xl mx-auto px-4 pt-20 pb-12 text-center\">
+        <div className=\"inline-flex items-center gap-2 bg-orange-500/10 border border-orange-500/20 rounded-full px-4 py-1.5 mb-6\">
+          <span className=\"w-2 h-2 bg-orange-500 rounded-full animate-pulse\" />
+          <span className=\"text-xs font-mono text-orange-400 uppercase tracking-wider\">
+            Free AEO Audit
+          </span>
+        </div>
+
+        <h1 className=\"text-4xl sm:text-5xl font-bold mb-4 leading-tight\">
+          Is your page ready for
+          <br />
+          <span className=\"text-orange-400\">AI answer engines?</span>
+        </h1>
+
+        <p className=\"text-slate-400 text-lg mb-10\">
+          Paste any URL. Get a free AEO readiness score from content and schema
+          signals and an estimated performance read, plus static accessibility signals shown separately.
+        </p>
+
+        {/* Input form */}
+        <form
+          onSubmit={handleScan}
+          className=\"flex gap-3 max-w-xl mx-auto\"
+        >
+          <input
+            type=\"text\"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder=\"https://yoursite.com/page\"
+            className=\"flex-1 bg-[#0d1525] border border-slate-700 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors font-mono text-sm\"
+            disabled={loading}
+          />
+          <button
+            type=\"submit\"
+            disabled={loading || !url.trim()}
+            className=\"bg-orange-500 hover:bg-orange-400 disabled:bg-orange-500/40 disabled:cursor-not-allowed text-slate-950 font-semibold px-6 py-3 rounded-xl transition-colors whitespace-nowrap\"
+          >
+            {loading ? 'Scanning…' : 'Scan Page'}
+          </button>
+        </form>
+
+        {error && <p role=\"alert\" className=\"mt-4 text-red-400 text-sm\">{error}</p>}
+
+        {loading && (
+          <ScanProgress stage={streamStage} message={streamMessage} />
+        )}
+      </section>
+
+      {/* Results */}
+      {result && (
+        <section ref={resultsRef} className=\"max-w-5xl mx-auto px-4 pb-20\">
+          {/* Score hero card */}
+          <div className=\"bg-[#0d1525] border border-slate-800 rounded-2xl p-8 mb-8 flex flex-col sm:flex-row items-center gap-8\">
+            <ScoreGauge score={result.overallScore} />
+            <div className=\"text-center sm:text-left\">
+              <p className=\"text-xs font-mono text-slate-400 mb-1 truncate max-w-xs\">
+                {scannedUrl}
+              </p>
+              <h2 className=\"text-2xl font-bold mb-2\">{label}</h2>
+              <p className=\"text-slate-400 text-sm leading-relaxed max-w-md\">
+                {result.summary}
+              </p>
+            </div>
+            <div className=\"sm:ml-auto flex-shrink-0 flex flex-col gap-2 items-end\">
+              {scanId && (
+                <a
+                  href={`https://scan.prequire.ai/report/${scanId}`}
+                  target=\"_blank\"
+                  rel=\"noopener noreferrer\"
+                  className=\"text-xs text-slate-400 hover:text-slate-200 transition-colors\"
+                >
+                  Share this report ↗
+                </a>
+              )}
+              <FixGapsLink href={fix} />
+            </div>
+          </div>
+
+          {/* Optional email capture — result above is fully visible either way. Every visitor
+              confirms here before any report is sent (T20 option A: no email in URLs). */}
+          {(
+            <div className=\"mb-8\">
+              <EmailReportForm
+                url={scannedUrl}
+                score={result.overallScore}
+                surface=\"scan\"
+                meta={{
+                  scan_id: scanId,
+                  prompt_version: result.scan_meta?.prompt_version ?? null,
+                  model: result.scan_meta?.model ?? null,
+                }}
+                utm={utmParams}
+              />
+            </div>
+          )}
+
+          {/* Category grid */}
+          <div className=\"grid grid-cols-1 md:grid-cols-2 gap-6\">
+            {CATEGORIES.map(({ key, label, icon }) => (
+              <CategoryCard
+                key={key}
+                categoryKey={key}
+                label={label}
+                icon={icon}
+                data={result.categories[key]}
+                isUnlocked={false}
+                fixHref={fix}
+              />
+            ))}
+          </div>
+
+          {/* Extraction Resilience — reported independently of the AEO score. */}
+          {result.extraction_resilience && (
+            <div className=\"mt-6\">
+              <ExtractionResiliencePanel result={result.extraction_resilience} />
+            </div>
+          )}
+
+          {/* Bottom CTA */}
+          <div className=\"mt-10 bg-gradient-to-r from-orange-500/10 to-orange-600/5 border border-orange-500/20 rounded-2xl p-8 text-center\">
+            <h3 className=\"text-xl font-bold mb-2\">
+              Want help fixing these gaps?
+            </h3>
+            <p className=\"text-slate-400 text-sm mb-5\">
+              Prequire can scope and implement these fixes for you. Send us this
+              report and we will reply by email with options.
+            </p>
+            <FixGapsLink href={fix} label=\"Ask Prequire to fix these gaps\" size=\"lg\" />
+          </div>
+        </section>
+      )}
+    </main>
+  );
+}
+
+// ── Default export — wraps in Suspense for useSearchParams ───
+export default function ScanPage() {
+  return (
+    <Suspense>
+      <ScanPageInner />
+    </Suspense>
+  );
+}
+"
+
+ ❯ app/scan/scan-url-label.test.ts:25:17
+     23|
+     24|   it('keeps the Scan Page button aligned with the input once the label…
+     25|     expect(src).toMatch(/className="flex items-end gap-3 max-w-xl mx-a…
+       |                 ^
+     26|   });
+     27| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+
+ FAIL  app/scan/share-report-new-tab.test.ts > /scan Share this report link > says visibly and programmatically that it opens in a new tab
+AssertionError: expected '\'use client\';\r\n\r\nimport { useSt…' to match /Share this report<span className…/span>
+
+- Expected:
+/Share this report<span className="font-normal"> \(opens in a new tab\)<\/span>/
+
++ Received:
+"'use client';
+
+import { useState, useRef, useEffect, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
+import type { ScanResult } from '@/lib/scanPrompt';
+import { ScoreGauge, CategoryCard } from '@/components/ScanDisplay';
+import { EmailReportForm } from '@/components/EmailReportForm';
+import { ExtractionResiliencePanel } from '@/components/ExtractionResiliencePanel';
+import { CATEGORIES, scoreLabel, scoreBand } from '@/lib/scanUtils';
+import { track } from '@/lib/track';
+import { FixGapsLink } from '@/components/FixGapsLink';
+import { fixHref } from '@/lib/fixLink';
+import { stripEmailFromAddressBar } from '@/lib/urlPrivacy';
+
+// ── Streaming progress ───────────────────────────────────────
+const STAGES = [
+  { key: 'fetching',   label: 'Fetching page',       pct: 25  },
+  { key: 'analyzing',  label: 'Analyzing content',    pct: 50  },
+  { key: 'scoring',    label: 'Calculating score',    pct: 75  },
+  { key: 'complete',   label: 'Complete',             pct: 100 },
+] as const;
+
+type StageKey = typeof STAGES[number]['key'];
+
+function ScanProgress({ stage, message }: { stage: StageKey | null; message: string }) {
+  const stageIndex = STAGES.findIndex((s) => s.key === stage);
+  const pct = stageIndex >= 0 ? STAGES[stageIndex].pct : 0;
+
+  return (
+    <div className=\"max-w-xl mx-auto mt-8 text-left\">
+      {/* Status message */}
+      <div className=\"flex items-center gap-2 mb-4\">
+        <svg className=\"animate-spin w-4 h-4 text-orange-400 flex-shrink-0\" viewBox=\"0 0 24 24\" fill=\"none\">
+          <circle cx=\"12\" cy=\"12\" r=\"10\" stroke=\"currentColor\" strokeWidth=\"3\" strokeOpacity=\"0.25\" />
+          <path d=\"M12 2a10 10 0 0 1 10 10\" stroke=\"currentColor\" strokeWidth=\"3\" strokeLinecap=\"round\" />
+        </svg>
+        <span className=\"text-sm text-slate-300 font-mono\">{message || 'Starting…'}</span>
+      </div>
+
+      {/* Progress bar */}
+      <div className=\"h-1.5 bg-slate-800 rounded-full overflow-hidden mb-5\">
+        <div
+          className=\"h-full bg-orange-500 rounded-full transition-all duration-500 ease-out\"
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+
+      {/* Step indicators */}
+      <div className=\"flex justify-between\">
+        {STAGES.map((s, i) => {
+          const done = stageIndex >= i;
+          return (
+            <div key={s.key} className=\"flex flex-col items-center gap-1\">
+              <div
+                className={`w-2 h-2 rounded-full transition-colors duration-300 ${
+                  done ? 'bg-orange-500' : 'bg-slate-700'
+                }`}
+              />
+              <span className={`text-xs transition-colors duration-300 ${
+                done ? 'text-slate-300' : 'text-slate-400'
+              }`}>
+                {s.label}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ── Inner page (needs useSearchParams → must be in Suspense) ─
+function ScanPageInner() {
+  const searchParams = useSearchParams();
+  const initialUrl = searchParams.get('url') ?? '';
+  const [url, setUrl] = useState(initialUrl);
+  const [loading, setLoading] = useState(!!initialUrl.trim());
+  const [error, setError] = useState('');
+  const [result, setResult] = useState<ScanResult | null>(null);
+  const [scannedUrl, setScannedUrl] = useState('');
+  const [scanId, setScanId] = useState<string | null>(null);
+  const [streamStage, setStreamStage] = useState<StageKey | null>(null);
+  const [streamMessage, setStreamMessage] = useState('');
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const autoRanRef = useRef(false);
+
+  const utmParams = {
+    utm_source: searchParams.get('utm_source'),
+    utm_medium: searchParams.get('utm_medium'),
+    utm_campaign: searchParams.get('utm_campaign'),
+    utm_content: searchParams.get('utm_content'),
+    utm_term: searchParams.get('utm_term'),
+  };
+
+  async function runScan(urlStr: string) {
+    setLoading(true);
+    setError('');
+    setResult(null);
+    setScanId(null);
+    setStreamStage(null);
+    setStreamMessage('');
+
+    try {
+      const res = await fetch('/api/scan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: urlStr.trim(),
+          ...utmParams,
+        }),
+      });
+
+      if (!res.body) {
+        setError('No response from server. Please try again.');
+        return;
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\\n');
+        buffer = lines.pop() ?? ''; // keep incomplete last line
+
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          let event: Record<string, unknown>;
+          try {
+            event = JSON.parse(line);
+          } catch {
+            continue;
+          }
+
+          const stage = event.stage as string;
+
+          if (stage === 'error') {
+            setError((event.message as string) ?? 'Something went wrong. Please try again.');
+            return;
+          }
+
+          if (stage === 'complete') {
+            const payload = event.data as { result: ScanResult; url: string; scan_id?: string };
+            setStreamStage('complete');
+            setStreamMessage('Complete');
+            setResult(payload.result);
+            setScannedUrl(payload.url);
+            if (payload.scan_id) setScanId(payload.scan_id);
+            track('scan_completed', {
+              surface: 'scan',
+              band: scoreBand(payload.result.overallScore),
+              ...(payload.scan_id ? { scan_id: payload.scan_id } : {}),
+            });
+            setTimeout(
+              () => resultsRef.current?.scrollIntoView({ behavior: 'smooth' }),
+              300
+            );
+            return;
+          }
+
+          setStreamStage(stage as StageKey);
+          setStreamMessage((event.message as string) ?? '');
+        }
+      }
+    } catch {
+      setError('Network error. Please check your connection and try again.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleScan(e: React.FormEvent) {
+    e.preventDefault();
+    if (!url.trim()) return;
+    await runScan(url);
+  }
+
+  useEffect(() => { stripEmailFromAddressBar(); }, []);
+
+  useEffect(() => {
+    if (autoRanRef.current) return;
+    const paramUrl = searchParams.get('url') ?? '';
+    if (!paramUrl.trim()) {
+      setLoading(false);
+      return;
+    }
+    autoRanRef.current = true;
+    runScan(paramUrl);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const label = result ? scoreLabel(result.overallScore) : '';
+  const fix = fixHref({ url: scannedUrl, scanId });
+
+  return (
+    <main id=\"main-content\" className=\"min-h-screen bg-[#060d18] text-slate-100\">
+      {/* Hero */}
+      <section className=\"max-w-3xl mx-auto px-4 pt-20 pb-12 text-center\">
+        <div className=\"inline-flex items-center gap-2 bg-orange-500/10 border border-orange-500/20 rounded-full px-4 py-1.5 mb-6\">
+          <span className=\"w-2 h-2 bg-orange-500 rounded-full animate-pulse\" />
+          <span className=\"text-xs font-mono text-orange-400 uppercase tracking-wider\">
+            Free AEO Audit
+          </span>
+        </div>
+
+        <h1 className=\"text-4xl sm:text-5xl font-bold mb-4 leading-tight\">
+          Is your page ready for
+          <br />
+          <span className=\"text-orange-400\">AI answer engines?</span>
+        </h1>
+
+        <p className=\"text-slate-400 text-lg mb-10\">
+          Paste any URL. Get a free AEO readiness score from content and schema
+          signals and an estimated performance read, plus static accessibility signals shown separately.
+        </p>
+
+        {/* Input form */}
+        <form
+          onSubmit={handleScan}
+          className=\"flex gap-3 max-w-xl mx-auto\"
+        >
+          <input
+            type=\"text\"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder=\"https://yoursite.com/page\"
+            className=\"flex-1 bg-[#0d1525] border border-slate-700 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors font-mono text-sm\"
+            disabled={loading}
+          />
+          <button
+            type=\"submit\"
+            disabled={loading || !url.trim()}
+            className=\"bg-orange-500 hover:bg-orange-400 disabled:bg-orange-500/40 disabled:cursor-not-allowed text-slate-950 font-semibold px-6 py-3 rounded-xl transition-colors whitespace-nowrap\"
+          >
+            {loading ? 'Scanning…' : 'Scan Page'}
+          </button>
+        </form>
+
+        {error && <p role=\"alert\" className=\"mt-4 text-red-400 text-sm\">{error}</p>}
+
+        {loading && (
+          <ScanProgress stage={streamStage} message={streamMessage} />
+        )}
+      </section>
+
+      {/* Results */}
+      {result && (
+        <section ref={resultsRef} className=\"max-w-5xl mx-auto px-4 pb-20\">
+          {/* Score hero card */}
+          <div className=\"bg-[#0d1525] border border-slate-800 rounded-2xl p-8 mb-8 flex flex-col sm:flex-row items-center gap-8\">
+            <ScoreGauge score={result.overallScore} />
+            <div className=\"text-center sm:text-left\">
+              <p className=\"text-xs font-mono text-slate-400 mb-1 truncate max-w-xs\">
+                {scannedUrl}
+              </p>
+              <h2 className=\"text-2xl font-bold mb-2\">{label}</h2>
+              <p className=\"text-slate-400 text-sm leading-relaxed max-w-md\">
+                {result.summary}
+              </p>
+            </div>
+            <div className=\"sm:ml-auto flex-shrink-0 flex flex-col gap-2 items-end\">
+              {scanId && (
+                <a
+                  href={`https://scan.prequire.ai/report/${scanId}`}
+                  target=\"_blank\"
+                  rel=\"noopener noreferrer\"
+                  className=\"text-xs text-slate-400 hover:text-slate-200 transition-colors\"
+                >
+                  Share this report ↗
+                </a>
+              )}
+              <FixGapsLink href={fix} />
+            </div>
+          </div>
+
+          {/* Optional email capture — result above is fully visible either way. Every visitor
+              confirms here before any report is sent (T20 option A: no email in URLs). */}
+          {(
+            <div className=\"mb-8\">
+              <EmailReportForm
+                url={scannedUrl}
+                score={result.overallScore}
+                surface=\"scan\"
+                meta={{
+                  scan_id: scanId,
+                  prompt_version: result.scan_meta?.prompt_version ?? null,
+                  model: result.scan_meta?.model ?? null,
+                }}
+                utm={utmParams}
+              />
+            </div>
+          )}
+
+          {/* Category grid */}
+          <div className=\"grid grid-cols-1 md:grid-cols-2 gap-6\">
+            {CATEGORIES.map(({ key, label, icon }) => (
+              <CategoryCard
+                key={key}
+                categoryKey={key}
+                label={label}
+                icon={icon}
+                data={result.categories[key]}
+                isUnlocked={false}
+                fixHref={fix}
+              />
+            ))}
+          </div>
+
+          {/* Extraction Resilience — reported independently of the AEO score. */}
+          {result.extraction_resilience && (
+            <div className=\"mt-6\">
+              <ExtractionResiliencePanel result={result.extraction_resilience} />
+            </div>
+          )}
+
+          {/* Bottom CTA */}
+          <div className=\"mt-10 bg-gradient-to-r from-orange-500/10 to-orange-600/5 border border-orange-500/20 rounded-2xl p-8 text-center\">
+            <h3 className=\"text-xl font-bold mb-2\">
+              Want help fixing these gaps?
+            </h3>
+            <p className=\"text-slate-400 text-sm mb-5\">
+              Prequire can scope and implement these fixes for you. Send us this
+              report and we will reply by email with options.
+            </p>
+            <FixGapsLink href={fix} label=\"Ask Prequire to fix these gaps\" size=\"lg\" />
+          </div>
+        </section>
+      )}
+    </main>
+  );
+}
+
+// ── Default export — wraps in Suspense for useSearchParams ───
+export default function ScanPage() {
+  return (
+    <Suspense>
+      <ScanPageInner />
+    </Suspense>
+  );
+}
+"
+
+ ❯ app/scan/share-report-new-tab.test.ts:11:17
+      9| describe('/scan Share this report link', () => {
+     10|   it('says visibly and programmatically that it opens in a new tab', (…
+     11|     expect(src).toMatch(/Share this report<span className="font-normal…
+       |                 ^
+     12|   });
+     13|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+
+ FAIL  app/scan/share-report-new-tab.test.ts > /scan Share this report link > hides the decorative arrow from assistive technology
+AssertionError: expected '\'use client\';\r\n\r\nimport { useSt…' to match /<span aria-hidden="true"> ↗<\/sp…/span>
+
+- Expected:
+/<span aria-hidden="true"> ↗<\/span>/
+
++ Received:
+"'use client';
+
+import { useState, useRef, useEffect, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
+import type { ScanResult } from '@/lib/scanPrompt';
+import { ScoreGauge, CategoryCard } from '@/components/ScanDisplay';
+import { EmailReportForm } from '@/components/EmailReportForm';
+import { ExtractionResiliencePanel } from '@/components/ExtractionResiliencePanel';
+import { CATEGORIES, scoreLabel, scoreBand } from '@/lib/scanUtils';
+import { track } from '@/lib/track';
+import { FixGapsLink } from '@/components/FixGapsLink';
+import { fixHref } from '@/lib/fixLink';
+import { stripEmailFromAddressBar } from '@/lib/urlPrivacy';
+
+// ── Streaming progress ───────────────────────────────────────
+const STAGES = [
+  { key: 'fetching',   label: 'Fetching page',       pct: 25  },
+  { key: 'analyzing',  label: 'Analyzing content',    pct: 50  },
+  { key: 'scoring',    label: 'Calculating score',    pct: 75  },
+  { key: 'complete',   label: 'Complete',             pct: 100 },
+] as const;
+
+type StageKey = typeof STAGES[number]['key'];
+
+function ScanProgress({ stage, message }: { stage: StageKey | null; message: string }) {
+  const stageIndex = STAGES.findIndex((s) => s.key === stage);
+  const pct = stageIndex >= 0 ? STAGES[stageIndex].pct : 0;
+
+  return (
+    <div className=\"max-w-xl mx-auto mt-8 text-left\">
+      {/* Status message */}
+      <div className=\"flex items-center gap-2 mb-4\">
+        <svg className=\"animate-spin w-4 h-4 text-orange-400 flex-shrink-0\" viewBox=\"0 0 24 24\" fill=\"none\">
+          <circle cx=\"12\" cy=\"12\" r=\"10\" stroke=\"currentColor\" strokeWidth=\"3\" strokeOpacity=\"0.25\" />
+          <path d=\"M12 2a10 10 0 0 1 10 10\" stroke=\"currentColor\" strokeWidth=\"3\" strokeLinecap=\"round\" />
+        </svg>
+        <span className=\"text-sm text-slate-300 font-mono\">{message || 'Starting…'}</span>
+      </div>
+
+      {/* Progress bar */}
+      <div className=\"h-1.5 bg-slate-800 rounded-full overflow-hidden mb-5\">
+        <div
+          className=\"h-full bg-orange-500 rounded-full transition-all duration-500 ease-out\"
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+
+      {/* Step indicators */}
+      <div className=\"flex justify-between\">
+        {STAGES.map((s, i) => {
+          const done = stageIndex >= i;
+          return (
+            <div key={s.key} className=\"flex flex-col items-center gap-1\">
+              <div
+                className={`w-2 h-2 rounded-full transition-colors duration-300 ${
+                  done ? 'bg-orange-500' : 'bg-slate-700'
+                }`}
+              />
+              <span className={`text-xs transition-colors duration-300 ${
+                done ? 'text-slate-300' : 'text-slate-400'
+              }`}>
+                {s.label}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ── Inner page (needs useSearchParams → must be in Suspense) ─
+function ScanPageInner() {
+  const searchParams = useSearchParams();
+  const initialUrl = searchParams.get('url') ?? '';
+  const [url, setUrl] = useState(initialUrl);
+  const [loading, setLoading] = useState(!!initialUrl.trim());
+  const [error, setError] = useState('');
+  const [result, setResult] = useState<ScanResult | null>(null);
+  const [scannedUrl, setScannedUrl] = useState('');
+  const [scanId, setScanId] = useState<string | null>(null);
+  const [streamStage, setStreamStage] = useState<StageKey | null>(null);
+  const [streamMessage, setStreamMessage] = useState('');
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const autoRanRef = useRef(false);
+
+  const utmParams = {
+    utm_source: searchParams.get('utm_source'),
+    utm_medium: searchParams.get('utm_medium'),
+    utm_campaign: searchParams.get('utm_campaign'),
+    utm_content: searchParams.get('utm_content'),
+    utm_term: searchParams.get('utm_term'),
+  };
+
+  async function runScan(urlStr: string) {
+    setLoading(true);
+    setError('');
+    setResult(null);
+    setScanId(null);
+    setStreamStage(null);
+    setStreamMessage('');
+
+    try {
+      const res = await fetch('/api/scan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: urlStr.trim(),
+          ...utmParams,
+        }),
+      });
+
+      if (!res.body) {
+        setError('No response from server. Please try again.');
+        return;
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\\n');
+        buffer = lines.pop() ?? ''; // keep incomplete last line
+
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          let event: Record<string, unknown>;
+          try {
+            event = JSON.parse(line);
+          } catch {
+            continue;
+          }
+
+          const stage = event.stage as string;
+
+          if (stage === 'error') {
+            setError((event.message as string) ?? 'Something went wrong. Please try again.');
+            return;
+          }
+
+          if (stage === 'complete') {
+            const payload = event.data as { result: ScanResult; url: string; scan_id?: string };
+            setStreamStage('complete');
+            setStreamMessage('Complete');
+            setResult(payload.result);
+            setScannedUrl(payload.url);
+            if (payload.scan_id) setScanId(payload.scan_id);
+            track('scan_completed', {
+              surface: 'scan',
+              band: scoreBand(payload.result.overallScore),
+              ...(payload.scan_id ? { scan_id: payload.scan_id } : {}),
+            });
+            setTimeout(
+              () => resultsRef.current?.scrollIntoView({ behavior: 'smooth' }),
+              300
+            );
+            return;
+          }
+
+          setStreamStage(stage as StageKey);
+          setStreamMessage((event.message as string) ?? '');
+        }
+      }
+    } catch {
+      setError('Network error. Please check your connection and try again.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleScan(e: React.FormEvent) {
+    e.preventDefault();
+    if (!url.trim()) return;
+    await runScan(url);
+  }
+
+  useEffect(() => { stripEmailFromAddressBar(); }, []);
+
+  useEffect(() => {
+    if (autoRanRef.current) return;
+    const paramUrl = searchParams.get('url') ?? '';
+    if (!paramUrl.trim()) {
+      setLoading(false);
+      return;
+    }
+    autoRanRef.current = true;
+    runScan(paramUrl);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const label = result ? scoreLabel(result.overallScore) : '';
+  const fix = fixHref({ url: scannedUrl, scanId });
+
+  return (
+    <main id=\"main-content\" className=\"min-h-screen bg-[#060d18] text-slate-100\">
+      {/* Hero */}
+      <section className=\"max-w-3xl mx-auto px-4 pt-20 pb-12 text-center\">
+        <div className=\"inline-flex items-center gap-2 bg-orange-500/10 border border-orange-500/20 rounded-full px-4 py-1.5 mb-6\">
+          <span className=\"w-2 h-2 bg-orange-500 rounded-full animate-pulse\" />
+          <span className=\"text-xs font-mono text-orange-400 uppercase tracking-wider\">
+            Free AEO Audit
+          </span>
+        </div>
+
+        <h1 className=\"text-4xl sm:text-5xl font-bold mb-4 leading-tight\">
+          Is your page ready for
+          <br />
+          <span className=\"text-orange-400\">AI answer engines?</span>
+        </h1>
+
+        <p className=\"text-slate-400 text-lg mb-10\">
+          Paste any URL. Get a free AEO readiness score from content and schema
+          signals and an estimated performance read, plus static accessibility signals shown separately.
+        </p>
+
+        {/* Input form */}
+        <form
+          onSubmit={handleScan}
+          className=\"flex gap-3 max-w-xl mx-auto\"
+        >
+          <input
+            type=\"text\"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder=\"https://yoursite.com/page\"
+            className=\"flex-1 bg-[#0d1525] border border-slate-700 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors font-mono text-sm\"
+            disabled={loading}
+          />
+          <button
+            type=\"submit\"
+            disabled={loading || !url.trim()}
+            className=\"bg-orange-500 hover:bg-orange-400 disabled:bg-orange-500/40 disabled:cursor-not-allowed text-slate-950 font-semibold px-6 py-3 rounded-xl transition-colors whitespace-nowrap\"
+          >
+            {loading ? 'Scanning…' : 'Scan Page'}
+          </button>
+        </form>
+
+        {error && <p role=\"alert\" className=\"mt-4 text-red-400 text-sm\">{error}</p>}
+
+        {loading && (
+          <ScanProgress stage={streamStage} message={streamMessage} />
+        )}
+      </section>
+
+      {/* Results */}
+      {result && (
+        <section ref={resultsRef} className=\"max-w-5xl mx-auto px-4 pb-20\">
+          {/* Score hero card */}
+          <div className=\"bg-[#0d1525] border border-slate-800 rounded-2xl p-8 mb-8 flex flex-col sm:flex-row items-center gap-8\">
+            <ScoreGauge score={result.overallScore} />
+            <div className=\"text-center sm:text-left\">
+              <p className=\"text-xs font-mono text-slate-400 mb-1 truncate max-w-xs\">
+                {scannedUrl}
+              </p>
+              <h2 className=\"text-2xl font-bold mb-2\">{label}</h2>
+              <p className=\"text-slate-400 text-sm leading-relaxed max-w-md\">
+                {result.summary}
+              </p>
+            </div>
+            <div className=\"sm:ml-auto flex-shrink-0 flex flex-col gap-2 items-end\">
+              {scanId && (
+                <a
+                  href={`https://scan.prequire.ai/report/${scanId}`}
+                  target=\"_blank\"
+                  rel=\"noopener noreferrer\"
+                  className=\"text-xs text-slate-400 hover:text-slate-200 transition-colors\"
+                >
+                  Share this report ↗
+                </a>
+              )}
+              <FixGapsLink href={fix} />
+            </div>
+          </div>
+
+          {/* Optional email capture — result above is fully visible either way. Every visitor
+              confirms here before any report is sent (T20 option A: no email in URLs). */}
+          {(
+            <div className=\"mb-8\">
+              <EmailReportForm
+                url={scannedUrl}
+                score={result.overallScore}
+                surface=\"scan\"
+                meta={{
+                  scan_id: scanId,
+                  prompt_version: result.scan_meta?.prompt_version ?? null,
+                  model: result.scan_meta?.model ?? null,
+                }}
+                utm={utmParams}
+              />
+            </div>
+          )}
+
+          {/* Category grid */}
+          <div className=\"grid grid-cols-1 md:grid-cols-2 gap-6\">
+            {CATEGORIES.map(({ key, label, icon }) => (
+              <CategoryCard
+                key={key}
+                categoryKey={key}
+                label={label}
+                icon={icon}
+                data={result.categories[key]}
+                isUnlocked={false}
+                fixHref={fix}
+              />
+            ))}
+          </div>
+
+          {/* Extraction Resilience — reported independently of the AEO score. */}
+          {result.extraction_resilience && (
+            <div className=\"mt-6\">
+              <ExtractionResiliencePanel result={result.extraction_resilience} />
+            </div>
+          )}
+
+          {/* Bottom CTA */}
+          <div className=\"mt-10 bg-gradient-to-r from-orange-500/10 to-orange-600/5 border border-orange-500/20 rounded-2xl p-8 text-center\">
+            <h3 className=\"text-xl font-bold mb-2\">
+              Want help fixing these gaps?
+            </h3>
+            <p className=\"text-slate-400 text-sm mb-5\">
+              Prequire can scope and implement these fixes for you. Send us this
+              report and we will reply by email with options.
+            </p>
+            <FixGapsLink href={fix} label=\"Ask Prequire to fix these gaps\" size=\"lg\" />
+          </div>
+        </section>
+      )}
+    </main>
+  );
+}
+
+// ── Default export — wraps in Suspense for useSearchParams ───
+export default function ScanPage() {
+  return (
+    <Suspense>
+      <ScanPageInner />
+    </Suspense>
+  );
+}
+"
+
+ ❯ app/scan/share-report-new-tab.test.ts:15:17
+     13|
+     14|   it('hides the decorative arrow from assistive technology', () => {
+     15|     expect(src).toMatch(/<span aria-hidden="true"> ↗<\/span>/);
+       |                 ^
+     16|   });
+     17|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯
+
+
+ Test Files  3 failed (3)
+      Tests  8 failed | 2 passed (10)
+   Start at  07:26:45
+   Duration  1.65s (transform 222ms, setup 159ms, import 275ms, tests 72ms, environment 1ms)
+
