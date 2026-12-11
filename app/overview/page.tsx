@@ -161,6 +161,12 @@ function OverviewPageInner() {
     }
   }
 
+  // A stray ?email= (old links) is removed from the address bar; the report is sent only
+  // after the visitor confirms in the consented form below (T20 option A).
+  // Declared BEFORE the scan effect: effects run in declaration order, so the address is
+  // out of the URL before the scan requests go out and cannot leak via Referer.
+  useEffect(() => { stripEmailFromAddressBar(); }, []);
+
   useEffect(() => {
     if (hasRun.current || !url.trim()) return;
     hasRun.current = true;
@@ -168,10 +174,6 @@ function OverviewPageInner() {
     runCitation(url);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  // A stray ?email= (old links) is removed from the address bar; the report is sent only
-  // after the visitor confirms in the consented form below (T20 option A).
-  useEffect(() => { stripEmailFromAddressBar(); }, []);
 
   const hostname = (() => {
     try {
