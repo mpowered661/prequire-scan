@@ -166,7 +166,8 @@ function ScanPageInner() {
             // results heading the page already scrolls to, so keyboard and screen-reader users land there.
             setTimeout(() => {
               resultsHeadingRef.current?.focus({ preventScroll: true });
-              resultsRef.current?.scrollIntoView({ behavior: 'smooth' });
+              const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+              resultsRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
             }, 300);
             return;
           }

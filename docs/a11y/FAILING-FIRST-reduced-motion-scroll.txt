@@ -1,0 +1,4 @@
+     × uses smooth scrolling only when prefers-reduced-motion is not set 8ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  app/scan/reduced-motion-scroll.test.ts > /scan scroll to results > uses smooth scrolling only when prefers-reduced-motion is not set
+      Tests  1 failed (1)
