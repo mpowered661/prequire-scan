@@ -1,11 +1,15 @@
 {
-  "branch": "prequire-scan fix/no-email-in-url",
+  "branch": "prequire-scan fix/no-email-in-url-visible-label",
   "page": "/scan",
-  "states": 26,
+  "states": 36,
   "serious_total": 0,
   "blocked_external": [],
+  "screenshot_errors": [],
+  "load_retries": [
+    "/scan?url=https%3A%2F%2Fsynthetic.example%2F attempt 1: HTTP 500"
+  ],
   "privacy": {
-    "address_after_load": "http://127.0.0.1:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F&utm_source=gate",
+    "address_after_load": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F&utm_source=gate",
     "address_has_email": false,
     "utm_kept": true,
     "requests": [
@@ -40,7 +44,7 @@
       "form": null,
       "live": [],
       "hscroll": false,
-      "address": "http://127.0.0.1:3458/scan"
+      "address": "http://localhost:3458/scan"
     },
     {
       "state": "scanning",
@@ -61,7 +65,7 @@
       "form": null,
       "live": [],
       "hscroll": false,
-      "address": "http://127.0.0.1:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "scan-error",
@@ -90,9 +94,11 @@
         }
       ],
       "form": null,
-      "live": [],
+      "live": [
+        "alert: Synthetic: the site could not be fetched."
+      ],
       "hscroll": false,
-      "address": "http://127.0.0.1:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "results",
@@ -151,7 +157,7 @@
         }
       ],
       "form": {
-        "labelVisible": false,
+        "labelVisible": true,
         "describedby": [
           "report-email-consent"
         ],
@@ -159,7 +165,7 @@
       },
       "live": [],
       "hscroll": false,
-      "address": "http://127.0.0.1:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-empty-error",
@@ -218,7 +224,7 @@
         }
       ],
       "form": {
-        "labelVisible": false,
+        "labelVisible": true,
         "describedby": [
           "report-email-error"
         ],
@@ -228,7 +234,7 @@
         "alert: Please enter your email address."
       ],
       "hscroll": false,
-      "address": "http://127.0.0.1:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-submitting",
@@ -272,7 +278,7 @@
         }
       ],
       "form": {
-        "labelVisible": false,
+        "labelVisible": true,
         "describedby": [
           "report-email-consent"
         ],
@@ -280,7 +286,7 @@
       },
       "live": [],
       "hscroll": false,
-      "address": "http://127.0.0.1:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-done",
@@ -328,7 +334,7 @@
         "status: Report requested — check your inbox shortly for the full breakdown and"
       ],
       "hscroll": false,
-      "address": "http://127.0.0.1:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-server-error",
@@ -387,7 +393,7 @@
         }
       ],
       "form": {
-        "labelVisible": false,
+        "labelVisible": true,
         "describedby": [
           "report-email-error"
         ],
@@ -397,7 +403,7 @@
         "alert: Synthetic: please enter a valid email address."
       ],
       "hscroll": false,
-      "address": "http://127.0.0.1:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-delivery-failed",
@@ -445,7 +451,7 @@
         "status: Your request is saved, but queuing the email hit a snag. Your result s"
       ],
       "hscroll": false,
-      "address": "http://127.0.0.1:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "empty",
@@ -471,7 +477,7 @@
       "form": null,
       "live": [],
       "hscroll": false,
-      "address": "http://127.0.0.1:3458/scan"
+      "address": "http://localhost:3458/scan"
     },
     {
       "state": "scanning",
@@ -492,7 +498,7 @@
       "form": null,
       "live": [],
       "hscroll": false,
-      "address": "http://127.0.0.1:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "scan-error",
@@ -502,18 +508,30 @@
       "h1": 1,
       "skipped": false,
       "firstIsSkip": true,
-      "tabCount": 1,
+      "tabCount": 3,
       "tabs": [
         {
           "tag": "a",
           "id": "Skip to main content",
           "ring": true
+        },
+        {
+          "tag": "input",
+          "id": "",
+          "ring": true
+        },
+        {
+          "tag": "button",
+          "id": "Scan Page",
+          "ring": true
         }
       ],
       "form": null,
-      "live": [],
+      "live": [
+        "alert: Synthetic: the site could not be fetched."
+      ],
       "hscroll": false,
-      "address": "http://127.0.0.1:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "results",
@@ -572,7 +590,7 @@
         }
       ],
       "form": {
-        "labelVisible": false,
+        "labelVisible": true,
         "describedby": [
           "report-email-consent"
         ],
@@ -580,7 +598,7 @@
       },
       "live": [],
       "hscroll": false,
-      "address": "http://127.0.0.1:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-empty-error",
@@ -639,7 +657,7 @@
         }
       ],
       "form": {
-        "labelVisible": false,
+        "labelVisible": true,
         "describedby": [
           "report-email-error"
         ],
@@ -649,7 +667,7 @@
         "alert: Please enter your email address."
       ],
       "hscroll": false,
-      "address": "http://127.0.0.1:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-submitting",
@@ -693,7 +711,7 @@
         }
       ],
       "form": {
-        "labelVisible": false,
+        "labelVisible": true,
         "describedby": [
           "report-email-consent"
         ],
@@ -701,7 +719,7 @@
       },
       "live": [],
       "hscroll": false,
-      "address": "http://127.0.0.1:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-done",
@@ -749,7 +767,7 @@
         "status: Report requested — check your inbox shortly for the full breakdown and"
       ],
       "hscroll": false,
-      "address": "http://127.0.0.1:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-server-error",
@@ -808,7 +826,7 @@
         }
       ],
       "form": {
-        "labelVisible": false,
+        "labelVisible": true,
         "describedby": [
           "report-email-error"
         ],
@@ -818,7 +836,7 @@
         "alert: Synthetic: please enter a valid email address."
       ],
       "hscroll": false,
-      "address": "http://127.0.0.1:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "email-delivery-failed",
@@ -866,7 +884,7 @@
         "status: Your request is saved, but queuing the email hit a snag. Your result s"
       ],
       "hscroll": false,
-      "address": "http://127.0.0.1:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "empty",
@@ -892,7 +910,7 @@
       "form": null,
       "live": [],
       "hscroll": false,
-      "address": "http://127.0.0.1:3458/scan"
+      "address": "http://localhost:3458/scan"
     },
     {
       "state": "scanning",
@@ -913,7 +931,7 @@
       "form": null,
       "live": [],
       "hscroll": false,
-      "address": "http://127.0.0.1:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "scan-error",
@@ -942,9 +960,11 @@
         }
       ],
       "form": null,
-      "live": [],
+      "live": [
+        "alert: Synthetic: the site could not be fetched."
+      ],
       "hscroll": false,
-      "address": "http://127.0.0.1:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "results",
@@ -1003,7 +1023,7 @@
         }
       ],
       "form": {
-        "labelVisible": false,
+        "labelVisible": true,
         "describedby": [
           "report-email-consent"
         ],
@@ -1011,7 +1031,295 @@
       },
       "live": [],
       "hscroll": false,
-      "address": "http://127.0.0.1:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+    },
+    {
+      "state": "email-empty-error",
+      "scheme": "light-390",
+      "serious": [],
+      "other": [],
+      "h1": 1,
+      "skipped": false,
+      "firstIsSkip": true,
+      "tabCount": 9,
+      "tabs": [
+        {
+          "tag": "a",
+          "id": "Skip to main content",
+          "ring": true
+        },
+        {
+          "tag": "input",
+          "id": "",
+          "ring": true
+        },
+        {
+          "tag": "button",
+          "id": "Scan Page",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Share this report ↗",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Fix these gaps →",
+          "ring": true
+        },
+        {
+          "tag": "input",
+          "id": "report-email",
+          "ring": true
+        },
+        {
+          "tag": "button",
+          "id": "Email my report",
+          "ring": true
+        },
+        {
+          "tag": "input",
+          "id": "report-email-updates",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Ask Prequire to fix these gaps",
+          "ring": true
+        }
+      ],
+      "form": {
+        "labelVisible": true,
+        "describedby": [
+          "report-email-error"
+        ],
+        "resolve": true
+      },
+      "live": [
+        "alert: Please enter your email address."
+      ],
+      "hscroll": false,
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+    },
+    {
+      "state": "email-submitting",
+      "scheme": "light-390",
+      "serious": [],
+      "other": [],
+      "h1": 1,
+      "skipped": false,
+      "firstIsSkip": true,
+      "tabCount": 6,
+      "tabs": [
+        {
+          "tag": "a",
+          "id": "Skip to main content",
+          "ring": true
+        },
+        {
+          "tag": "input",
+          "id": "",
+          "ring": true
+        },
+        {
+          "tag": "button",
+          "id": "Scan Page",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Share this report ↗",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Fix these gaps →",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Ask Prequire to fix these gaps",
+          "ring": true
+        }
+      ],
+      "form": {
+        "labelVisible": true,
+        "describedby": [
+          "report-email-consent"
+        ],
+        "resolve": true
+      },
+      "live": [
+        "status: Report requested — check your inbox shortly for the full breakdown and"
+      ],
+      "hscroll": false,
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+    },
+    {
+      "state": "email-done",
+      "scheme": "light-390",
+      "serious": [],
+      "other": [],
+      "h1": 1,
+      "skipped": false,
+      "firstIsSkip": true,
+      "tabCount": 6,
+      "tabs": [
+        {
+          "tag": "a",
+          "id": "Skip to main content",
+          "ring": true
+        },
+        {
+          "tag": "input",
+          "id": "",
+          "ring": true
+        },
+        {
+          "tag": "button",
+          "id": "Scan Page",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Share this report ↗",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Fix these gaps →",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Ask Prequire to fix these gaps",
+          "ring": true
+        }
+      ],
+      "form": null,
+      "live": [
+        "status: Report requested — check your inbox shortly for the full breakdown and"
+      ],
+      "hscroll": false,
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+    },
+    {
+      "state": "email-server-error",
+      "scheme": "light-390",
+      "serious": [],
+      "other": [],
+      "h1": 1,
+      "skipped": false,
+      "firstIsSkip": true,
+      "tabCount": 9,
+      "tabs": [
+        {
+          "tag": "a",
+          "id": "Skip to main content",
+          "ring": true
+        },
+        {
+          "tag": "input",
+          "id": "",
+          "ring": true
+        },
+        {
+          "tag": "button",
+          "id": "Scan Page",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Share this report ↗",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Fix these gaps →",
+          "ring": true
+        },
+        {
+          "tag": "input",
+          "id": "report-email",
+          "ring": true
+        },
+        {
+          "tag": "button",
+          "id": "Email my report",
+          "ring": true
+        },
+        {
+          "tag": "input",
+          "id": "report-email-updates",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Ask Prequire to fix these gaps",
+          "ring": true
+        }
+      ],
+      "form": {
+        "labelVisible": true,
+        "describedby": [
+          "report-email-error"
+        ],
+        "resolve": true
+      },
+      "live": [
+        "alert: Synthetic: please enter a valid email address."
+      ],
+      "hscroll": false,
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+    },
+    {
+      "state": "email-delivery-failed",
+      "scheme": "light-390",
+      "serious": [],
+      "other": [],
+      "h1": 1,
+      "skipped": false,
+      "firstIsSkip": true,
+      "tabCount": 6,
+      "tabs": [
+        {
+          "tag": "a",
+          "id": "Skip to main content",
+          "ring": true
+        },
+        {
+          "tag": "input",
+          "id": "",
+          "ring": true
+        },
+        {
+          "tag": "button",
+          "id": "Scan Page",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Share this report ↗",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Fix these gaps →",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Ask Prequire to fix these gaps",
+          "ring": true
+        }
+      ],
+      "form": null,
+      "live": [
+        "status: Your request is saved, but queuing the email hit a snag. Your result s"
+      ],
+      "hscroll": false,
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "empty",
@@ -1037,7 +1345,7 @@
       "form": null,
       "live": [],
       "hscroll": false,
-      "address": "http://127.0.0.1:3458/scan"
+      "address": "http://localhost:3458/scan"
     },
     {
       "state": "scanning",
@@ -1058,7 +1366,7 @@
       "form": null,
       "live": [],
       "hscroll": false,
-      "address": "http://127.0.0.1:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "scan-error",
@@ -1068,18 +1376,30 @@
       "h1": 1,
       "skipped": false,
       "firstIsSkip": true,
-      "tabCount": 1,
+      "tabCount": 3,
       "tabs": [
         {
           "tag": "a",
           "id": "Skip to main content",
           "ring": true
+        },
+        {
+          "tag": "input",
+          "id": "",
+          "ring": true
+        },
+        {
+          "tag": "button",
+          "id": "Scan Page",
+          "ring": true
         }
       ],
       "form": null,
-      "live": [],
+      "live": [
+        "alert: Synthetic: the site could not be fetched."
+      ],
       "hscroll": false,
-      "address": "http://127.0.0.1:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     },
     {
       "state": "results",
@@ -1138,7 +1458,7 @@
         }
       ],
       "form": {
-        "labelVisible": false,
+        "labelVisible": true,
         "describedby": [
           "report-email-consent"
         ],
@@ -1146,7 +1466,293 @@
       },
       "live": [],
       "hscroll": false,
-      "address": "http://127.0.0.1:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+    },
+    {
+      "state": "email-empty-error",
+      "scheme": "dark-390",
+      "serious": [],
+      "other": [],
+      "h1": 1,
+      "skipped": false,
+      "firstIsSkip": true,
+      "tabCount": 9,
+      "tabs": [
+        {
+          "tag": "a",
+          "id": "Skip to main content",
+          "ring": true
+        },
+        {
+          "tag": "input",
+          "id": "",
+          "ring": true
+        },
+        {
+          "tag": "button",
+          "id": "Scan Page",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Share this report ↗",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Fix these gaps →",
+          "ring": true
+        },
+        {
+          "tag": "input",
+          "id": "report-email",
+          "ring": true
+        },
+        {
+          "tag": "button",
+          "id": "Email my report",
+          "ring": true
+        },
+        {
+          "tag": "input",
+          "id": "report-email-updates",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Ask Prequire to fix these gaps",
+          "ring": true
+        }
+      ],
+      "form": {
+        "labelVisible": true,
+        "describedby": [
+          "report-email-error"
+        ],
+        "resolve": true
+      },
+      "live": [
+        "alert: Please enter your email address."
+      ],
+      "hscroll": false,
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+    },
+    {
+      "state": "email-submitting",
+      "scheme": "dark-390",
+      "serious": [],
+      "other": [],
+      "h1": 1,
+      "skipped": false,
+      "firstIsSkip": true,
+      "tabCount": 6,
+      "tabs": [
+        {
+          "tag": "a",
+          "id": "Skip to main content",
+          "ring": true
+        },
+        {
+          "tag": "input",
+          "id": "",
+          "ring": true
+        },
+        {
+          "tag": "button",
+          "id": "Scan Page",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Share this report ↗",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Fix these gaps →",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Ask Prequire to fix these gaps",
+          "ring": true
+        }
+      ],
+      "form": {
+        "labelVisible": true,
+        "describedby": [
+          "report-email-consent"
+        ],
+        "resolve": true
+      },
+      "live": [],
+      "hscroll": false,
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+    },
+    {
+      "state": "email-done",
+      "scheme": "dark-390",
+      "serious": [],
+      "other": [],
+      "h1": 1,
+      "skipped": false,
+      "firstIsSkip": true,
+      "tabCount": 6,
+      "tabs": [
+        {
+          "tag": "a",
+          "id": "Skip to main content",
+          "ring": true
+        },
+        {
+          "tag": "input",
+          "id": "",
+          "ring": true
+        },
+        {
+          "tag": "button",
+          "id": "Scan Page",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Share this report ↗",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Fix these gaps →",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Ask Prequire to fix these gaps",
+          "ring": true
+        }
+      ],
+      "form": null,
+      "live": [
+        "status: Report requested — check your inbox shortly for the full breakdown and"
+      ],
+      "hscroll": false,
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+    },
+    {
+      "state": "email-server-error",
+      "scheme": "dark-390",
+      "serious": [],
+      "other": [],
+      "h1": 1,
+      "skipped": false,
+      "firstIsSkip": true,
+      "tabCount": 9,
+      "tabs": [
+        {
+          "tag": "a",
+          "id": "Skip to main content",
+          "ring": true
+        },
+        {
+          "tag": "input",
+          "id": "",
+          "ring": true
+        },
+        {
+          "tag": "button",
+          "id": "Scan Page",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Share this report ↗",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Fix these gaps →",
+          "ring": true
+        },
+        {
+          "tag": "input",
+          "id": "report-email",
+          "ring": true
+        },
+        {
+          "tag": "button",
+          "id": "Email my report",
+          "ring": true
+        },
+        {
+          "tag": "input",
+          "id": "report-email-updates",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Ask Prequire to fix these gaps",
+          "ring": true
+        }
+      ],
+      "form": {
+        "labelVisible": true,
+        "describedby": [
+          "report-email-error"
+        ],
+        "resolve": true
+      },
+      "live": [
+        "alert: Synthetic: please enter a valid email address."
+      ],
+      "hscroll": false,
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
+    },
+    {
+      "state": "email-delivery-failed",
+      "scheme": "dark-390",
+      "serious": [],
+      "other": [],
+      "h1": 1,
+      "skipped": false,
+      "firstIsSkip": true,
+      "tabCount": 6,
+      "tabs": [
+        {
+          "tag": "a",
+          "id": "Skip to main content",
+          "ring": true
+        },
+        {
+          "tag": "input",
+          "id": "",
+          "ring": true
+        },
+        {
+          "tag": "button",
+          "id": "Scan Page",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Share this report ↗",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Fix these gaps →",
+          "ring": true
+        },
+        {
+          "tag": "a",
+          "id": "Ask Prequire to fix these gaps",
+          "ring": true
+        }
+      ],
+      "form": null,
+      "live": [
+        "status: Your request is saved, but queuing the email hit a snag. Your result s"
+      ],
+      "hscroll": false,
+      "address": "http://localhost:3458/scan?url=https%3A%2F%2Fsynthetic.example%2F"
     }
   ]
 }
