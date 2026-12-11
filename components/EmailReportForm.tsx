@@ -179,9 +179,9 @@ export function EmailReportForm({ url, score, surface, meta, utm }: Props) {
         report with your saved result link and a recommended action plan.
       </p>
       <form onSubmit={handleSubmit} className="space-y-3" noValidate>
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-end gap-3">
         <div className="flex-1">
-          <label htmlFor="report-email" className="sr-only">
+          <label htmlFor="report-email" className="block text-xs text-slate-300 mb-1">
             Email address for your report
           </label>
           <input
@@ -191,7 +191,7 @@ export function EmailReportForm({ url, score, surface, meta, utm }: Props) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@company.com"
-            aria-describedby={state.phase === 'error' ? 'report-email-error' : 'report-email-consent'}
+            aria-describedby={state.phase === 'error' ? 'report-email-error report-email-consent' : 'report-email-consent'}
             aria-invalid={state.phase === 'error' || undefined}
             className="w-full bg-[#060d18] border border-slate-700 rounded-xl px-4 py-2.5 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors text-sm"
             disabled={state.phase === 'submitting'}
