@@ -179,9 +179,9 @@ export function EmailReportForm({ url, score, surface, meta, utm }: Props) {
         report with your saved result link and a recommended action plan.
       </p>
       <form onSubmit={handleSubmit} className="space-y-3" noValidate>
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-end gap-3">
         <div className="flex-1">
-          <label htmlFor="report-email" className="sr-only">
+          <label htmlFor="report-email" className="block text-xs text-slate-300 mb-1">
             Email address for your report
           </label>
           <input
