@@ -9,6 +9,7 @@ import { ExtractionResiliencePanel } from '@/components/ExtractionResiliencePane
 import { CATEGORIES, scoreLabel, scoreBand } from '@/lib/scanUtils';
 import { track } from '@/lib/track';
 import { FixGapsLink } from '@/components/FixGapsLink';
+import { BookingLink } from '@/components/BookingLink';
 import { fixHref } from '@/lib/fixLink';
 
 // ── Streaming progress ───────────────────────────────────────
@@ -292,6 +293,7 @@ function ScanPageInner() {
                 </a>
               )}
               <FixGapsLink href={fix} />
+              <BookingLink />
             </div>
           </div>
 
