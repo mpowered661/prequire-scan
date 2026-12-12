@@ -5,7 +5,8 @@ import { ScoreGauge, CategoryCard } from '@/components/ScanDisplay';
 import { CATEGORIES, scoreLabel } from '@/lib/scanUtils';
 import { ExtractionResiliencePanel } from '@/components/ExtractionResiliencePanel';
 import { FixGapsLink } from '@/components/FixGapsLink';
-import { fixHref } from '@/lib/fixLink';
+import { QuinnWidget } from '@/components/QuinnWidget';
+import { quinnContextFromScan } from '@/lib/quinnScanContext';
 import { parseExtractionResilience } from '@/lib/extraction-resilience/guard';
 
 interface Props {
@@ -46,7 +47,7 @@ export default async function ReportPage({ params }: Props) {
   const result = row.result_json;
   const resilience = parseExtractionResilience(result?.extraction_resilience);
   const label = scoreLabel(row.overall_score);
-  const fix = fixHref({ url: row.url, scanId: scan_id });
+  const quinnContext = quinnContextFromScan(row.url, result, label);
   const scannedAt = new Date(row.created_at).toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'long',
@@ -72,7 +73,7 @@ export default async function ReportPage({ params }: Props) {
             <p className="text-xs text-slate-400 mt-3">Scanned {scannedAt}</p>
           </div>
           <div className="sm:ml-auto flex-shrink-0">
-            <FixGapsLink href={fix} />
+            <FixGapsLink />
           </div>
         </div>
 
@@ -86,7 +87,6 @@ export default async function ReportPage({ params }: Props) {
               icon={icon}
               data={result.categories[key]}
               isUnlocked={false}
-              fixHref={fix}
             />
           ))}
         </div>
@@ -104,11 +104,12 @@ export default async function ReportPage({ params }: Props) {
         <div className="mt-10 bg-gradient-to-r from-orange-500/10 to-orange-600/5 border border-orange-500/20 rounded-2xl p-8 text-center">
           <h2 className="text-xl font-bold mb-2">Want help fixing these gaps?</h2>
           <p className="text-slate-400 text-sm mb-5">
-            Prequire can scope and implement these fixes for you. Send us this report and we will reply by email with options.
+            Prequire can scope and implement these fixes for you. Ask Quinn — this scan is already in the chat.
           </p>
-          <FixGapsLink href={fix} label="Ask Prequire to fix these gaps" size="lg" />
+          <FixGapsLink label="Ask Prequire to fix these gaps" size="lg" />
         </div>
       </section>
+      <QuinnWidget context={quinnContext} />
     </main>
   );
 }

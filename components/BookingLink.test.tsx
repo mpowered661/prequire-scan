@@ -67,6 +67,6 @@ describe('BookingLink', () => {
 describe('/scan results page', () => {
   it('places the booking link in the next-step area, beside the fix link', () => {
     const src = readFileSync(path.join(process.cwd(), 'app/scan/page.tsx'), 'utf8');
-    expect(src).toMatch(/<FixGapsLink href=\{fix\} \/>\s*<BookingLink \/>/);
+    expect(src).toMatch(/<FixGapsLink \/>\s*<BookingLink \/>/);
   });
 });

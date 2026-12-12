@@ -10,7 +10,8 @@ import { CATEGORIES, scoreLabel, scoreBand } from '@/lib/scanUtils';
 import { track } from '@/lib/track';
 import { FixGapsLink } from '@/components/FixGapsLink';
 import { BookingLink } from '@/components/BookingLink';
-import { fixHref } from '@/lib/fixLink';
+import { QuinnWidget } from '@/components/QuinnWidget';
+import { quinnContextFromScan } from '@/lib/quinnScanContext';
 import { stripEmailFromAddressBar } from '@/lib/urlPrivacy';
 
 // ── Streaming progress ───────────────────────────────────────
@@ -195,7 +196,7 @@ function ScanPageInner() {
   }, []);
 
   const label = result ? scoreLabel(result.overallScore) : '';
-  const fix = fixHref({ url: scannedUrl, scanId });
+  const quinnContext = result ? quinnContextFromScan(scannedUrl, result, label) : null;
 
   return (
     <main id="main-content" className="min-h-screen bg-[#060d18] text-slate-100">
@@ -274,7 +275,7 @@ function ScanPageInner() {
                   Share this report ↗
                 </a>
               )}
-              <FixGapsLink href={fix} />
+              <FixGapsLink />
               <BookingLink />
             </div>
           </div>
@@ -307,7 +308,6 @@ function ScanPageInner() {
                 icon={icon}
                 data={result.categories[key]}
                 isUnlocked={false}
-                fixHref={fix}
               />
             ))}
           </div>
@@ -325,13 +325,14 @@ function ScanPageInner() {
               Want help fixing these gaps?
             </h3>
             <p className="text-slate-400 text-sm mb-5">
-              Prequire can scope and implement these fixes for you. Send us this
-              report and we will reply by email with options.
+              Prequire can scope and implement these fixes for you. Ask Quinn — this
+              scan is already in the chat.
             </p>
-            <FixGapsLink href={fix} label="Ask Prequire to fix these gaps" size="lg" />
+            <FixGapsLink label="Ask Prequire to fix these gaps" size="lg" />
           </div>
         </section>
       )}
+      <QuinnWidget context={quinnContext} />
     </main>
   );
 }
