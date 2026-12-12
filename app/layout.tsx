@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Instrument_Serif, Plus_Jakarta_Sans } from "next/font/google";
+import { LegalLinks } from "@/components/LegalLinks";
 import "./globals.css";
 
 const instrumentSerif = Instrument_Serif({
@@ -38,7 +39,10 @@ export default function RootLayout({
         >
           Skip to main content
         </a>
-        {children}
+        <div className="flex-1 flex flex-col">{children}</div>
+        <footer className="border-t border-slate-800 px-4 py-6">
+          <LegalLinks className="justify-center" />
+        </footer>
       </body>
     </html>
   );

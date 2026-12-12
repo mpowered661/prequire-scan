@@ -121,11 +121,14 @@ describe('readiness page — prequire.ai stored report', () => {
     expect(text(readinessHtml)).toContain('Re-running this check will not confirm it');
   });
 
-  it('every fix button is the contextual email link', () => {
+  it('every fix button opens Quinn instead of an email', () => {
     expect(readinessHtml).not.toContain('#pricing');
-    const hrefs = [...readinessHtml.matchAll(/href="(mailto:[^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, '&'));
-    expect(hrefs.length).toBe(2);
-    for (const h of hrefs) expect(decodeURIComponent(h)).toContain(`https://scan.prequire.ai/readiness/${CHECK_ID}`);
+    expect(readinessHtml).not.toMatch(/mailto:/);
+    expect(readinessHtml.match(/data-quinn-open/g)).toHaveLength(2);
+    const t = text(readinessHtml);
+    expect(t).toContain('Fix these gaps');
+    expect(t).toContain('Ask Prequire to help');
+    expect(t).toContain('Opens a chat with Quinn about this scan');
   });
 
   it('metadata claims no score', () => {
@@ -148,10 +151,12 @@ describe('report page — prequire.ai stored scan', () => {
     expect(reportHtml).not.toContain('width:100%');
   });
 
-  it('fix links carry the report and never point at #pricing', () => {
+  it('fix controls open Quinn and never point at #pricing or an email', () => {
     expect(reportHtml).not.toContain('#pricing');
-    const hrefs = [...reportHtml.matchAll(/href="(mailto:[^"]+)"/g)].map((m) => decodeURIComponent(m[1].replace(/&amp;/g, '&')));
-    expect(hrefs.length).toBeGreaterThanOrEqual(2);
-    for (const h of hrefs) expect(h).toContain(`https://scan.prequire.ai/report/${SCAN_ID}`);
+    expect(reportHtml).not.toMatch(/mailto:/);
+    expect((reportHtml.match(/data-quinn-open/g) ?? []).length).toBeGreaterThanOrEqual(2);
+    const t = text(reportHtml);
+    expect(t).toContain('Ask Prequire to fix these gaps');
+    expect(t).toContain('Ask Prequire about these');
   });
 });
