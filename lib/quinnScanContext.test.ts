@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ScanResult } from '@/lib/scanPrompt';
+import { analyzeLegalRisk } from '@/lib/legal-risk/analyze';
 import {
   QUINN_SCAN_CONTEXT_LIMITS,
   buildQuinnScanContext,
@@ -209,5 +210,17 @@ describe('quinnContextFromScan', () => {
 
   it('honors an explicit grade from the page that is showing the result', () => {
     expect(quinnContextFromScan('example.com', result, 'Significant gaps')!.grade).toBe('Significant gaps');
+  });
+
+  it('does not forward legal-risk evidence, emails, or phone numbers to Quinn', () => {
+    const withRisk: ScanResult = {
+      ...result,
+      legal_risk: analyzeLegalRisk(`<html><body>
+        <a href="mailto:owner@acme.test">owner@acme.test</a>
+        <p>Call (555) 123-0000. We are guaranteed the best in the world.</p>
+      </body></html>`),
+    };
+    const packed = JSON.stringify(quinnContextFromScan('https://example.com/', withRisk));
+    expect(packed).not.toMatch(/owner@acme|123-0000|guaranteed|best in the world|Legal-risk|policy link/i);
   });
 });

@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { CRAWLERS } from '@/lib/aeo-readiness/crawlers';
 import type { AeoReadinessReport, CrawlerResult, CrawlerTests } from '@/lib/aeo-readiness/types';
 import type { ScanResult } from '@/lib/scanPrompt';
+import { analyzeLegalRisk } from '@/lib/legal-risk/analyze';
 
 const CHECK_ID = 'c2ba6a65-f76f-4c77-bed7-deb28db9f7ed';
 const SCAN_ID = '9b498630-31fa-4ab3-bb1f-29545d6ab014';
@@ -76,6 +77,11 @@ const SCAN: ScanResult = {
       recommendations: ['Verify contrast'],
     },
   },
+  legal_risk: analyzeLegalRisk(`<!doctype html><html><body>
+    <a href="/privacy">Privacy</a>
+    <p>We are the best in the world.</p>
+    <form action="/contact"><input type="email" name="email"></form>
+  </body></html>`),
 };
 
 vi.mock('@/lib/supabase/readinessChecks', () => ({
@@ -142,6 +148,17 @@ describe('report page — prequire.ai stored scan', () => {
     expect(t).toContain('81');
     expect(t).toContain('Citation readiness');
     expect(t).not.toMatch(/AEO Score/);
+  });
+
+  it('shows legal-risk signals as evidence with a non-advice disclaimer and no score', () => {
+    const t = text(reportHtml);
+    expect(t).toContain('Website Legal-Risk Signals (static HTML)');
+    expect(t).toContain('not legal advice');
+    expect(t).toContain('static HTML cannot confirm pre-consent blocking');
+    expect(t).toContain('best in the world');
+    expect(t).toMatch(/\d of 5 signals clear/);
+    expect(t).toContain('not a compliance score');
+    expect(reportHtml).not.toMatch(/legal-risk score/i);
   });
 
   it('shows accessibility as check counts with the WCAG/ADA disclaimer, no 100 bar', () => {

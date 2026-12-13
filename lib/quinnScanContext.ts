@@ -174,7 +174,11 @@ function categoryFix(recommendations: string[] | undefined): string {
   return (recommendations ?? []).filter((r) => typeof r === 'string').join(' ');
 }
 
-/** Citation scan → Quinn context. Grade defaults to the same label the scan and report pages show. */
+/**
+ * Citation scan → Quinn context. Grade defaults to the same label the scan and
+ * report pages show. legal_risk is not read: its evidence can quote addresses,
+ * phones, and emails from the scanned page, and Quinn's context stays free of that.
+ */
 export function quinnContextFromScan(url: string, result: ScanResult, grade?: string): QuinnScanContext | null {
   const categories = CATEGORIES.flatMap(({ key, label }) => {
     const cat = result.categories?.[key];

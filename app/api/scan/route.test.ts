@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { NextRequest } from 'next/server';
 
-const { createMock, logScanLeadMock, saveScanResultMock, buildResilienceMock, safeFetchMock, claimMock, findRecentMock } = vi.hoisted(() => ({
+const { createMock, logScanLeadMock, saveScanResultMock, buildResilienceMock, analyzeLegalRiskMock, safeFetchMock, claimMock, findRecentMock } = vi.hoisted(() => ({
   safeFetchMock: vi.fn(),
   claimMock: vi.fn(),
   findRecentMock: vi.fn(),
@@ -9,6 +9,7 @@ const { createMock, logScanLeadMock, saveScanResultMock, buildResilienceMock, sa
   logScanLeadMock: vi.fn(),
   saveScanResultMock: vi.fn(),
   buildResilienceMock: vi.fn(),
+  analyzeLegalRiskMock: vi.fn(),
 }));
 
 // Spied, but running the real deterministic implementation — the assertions
@@ -18,6 +19,14 @@ vi.mock('@/lib/extraction-resilience', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/extraction-resilience')>();
   buildResilienceMock.mockImplementation(actual.buildExtractionResilience);
   return { ...actual, buildExtractionResilience: buildResilienceMock };
+});
+
+// Real deterministic analyzer. The throw test swaps in a failure to prove the
+// scan still completes and the headline score does not move.
+vi.mock('@/lib/legal-risk', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/legal-risk')>();
+  analyzeLegalRiskMock.mockImplementation(actual.analyzeLegalRisk);
+  return { ...actual, analyzeLegalRisk: analyzeLegalRiskMock };
 });
 
 vi.mock('@anthropic-ai/sdk', () => ({
@@ -244,9 +253,68 @@ describe('POST /api/scan — lead logging is non-fatal', () => {
     expect(events.map((e) => e.stage)).not.toContain('error');
     // The scan is delivered in full; only the resilience block is absent.
     expect(result.extraction_resilience).toBeUndefined();
+    expect(result.legal_risk).toBeDefined();
     expect(result.overallScore).toBe(EXPECTED_OVERALL);
     expect(errorSpy).toHaveBeenCalledWith(
       '[scan] extraction resilience failed (non-fatal):',
+      expect.any(Error),
+    );
+  });
+
+  it('attaches legal-risk signals with no score and without moving overallScore', async () => {
+    logScanLeadMock.mockResolvedValue({ ok: true });
+    safeFetchMock.mockResolvedValueOnce(new Response(
+      '<html><body><p>We are the best in the world.</p><a href="/privacy">Privacy</a></body></html>',
+      { status: 200 },
+    ));
+
+    const events = await readEvents(await POST(makeRequest({ url: 'example.com' })));
+    const result = (events.find((e) => e.stage === 'complete')!.data as {
+      result: {
+        overallScore: number;
+        legal_risk?: {
+          disclaimer: string;
+          signals: { id: string; status: string }[];
+          score?: number;
+        };
+        categories: { accessibility: { score: number | null } };
+      };
+    }).result;
+
+    expect(result.legal_risk).toBeDefined();
+    expect(result.legal_risk).not.toHaveProperty('score');
+    expect(result.legal_risk!.signals.map((s) => s.id)).toEqual([
+      'policy_links',
+      'trackers_and_consent',
+      'form_consent',
+      'business_contact',
+      'testimonials_and_superlatives',
+    ]);
+    expect(result.legal_risk!.disclaimer).toMatch(/not legal advice/i);
+    expect(result.legal_risk!.signals.some((s) => s.status === 'warn')).toBe(true);
+    expect(result.overallScore).toBe(EXPECTED_OVERALL);
+    expect(result.categories.accessibility.score).toBe(EXPECTED_A11Y);
+  });
+
+  it('still completes the scan when legal-risk analysis throws', async () => {
+    logScanLeadMock.mockResolvedValue({ ok: true });
+    analyzeLegalRiskMock.mockImplementationOnce(() => {
+      throw new Error('matcher exploded');
+    });
+
+    const events = await readEvents(await POST(makeRequest({ url: 'example.com' })));
+    const complete = events.find((e) => e.stage === 'complete');
+    const result = (complete!.data as {
+      result: { overallScore: number; legal_risk?: unknown; extraction_resilience?: { band: string } };
+    }).result;
+
+    expect(complete).toBeDefined();
+    expect(events.map((e) => e.stage)).not.toContain('error');
+    expect(result.legal_risk).toBeUndefined();
+    expect(result.extraction_resilience).toBeDefined();
+    expect(result.overallScore).toBe(EXPECTED_OVERALL);
+    expect(errorSpy).toHaveBeenCalledWith(
+      '[scan] legal-risk signals failed (non-fatal):',
       expect.any(Error),
     );
   });

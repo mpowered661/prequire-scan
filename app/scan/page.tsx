@@ -6,6 +6,7 @@ import type { ScanResult } from '@/lib/scanPrompt';
 import { ScoreGauge, CategoryCard } from '@/components/ScanDisplay';
 import { EmailReportForm } from '@/components/EmailReportForm';
 import { ExtractionResiliencePanel } from '@/components/ExtractionResiliencePanel';
+import { LegalRiskPanel } from '@/components/LegalRiskPanel';
 import { CATEGORIES, scoreLabel, scoreBand } from '@/lib/scanUtils';
 import { track } from '@/lib/track';
 import { FixGapsLink } from '@/components/FixGapsLink';
@@ -217,7 +218,8 @@ function ScanPageInner() {
 
         <p className="text-slate-400 text-lg mb-10">
           Paste any URL. Get a free AEO readiness score from content and schema
-          signals and an estimated performance read, plus static accessibility signals shown separately.
+          signals and an estimated performance read, plus static accessibility signals
+          and website legal-risk signals shown separately.
         </p>
 
         {/* Input form */}
@@ -311,6 +313,9 @@ function ScanPageInner() {
               />
             ))}
           </div>
+
+          {/* Legal-risk signals — static HTML evidence, not a score and not legal advice. */}
+          <LegalRiskPanel result={result.legal_risk} />
 
           {/* Extraction Resilience — reported independently of the AEO score. */}
           {result.extraction_resilience && (

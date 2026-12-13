@@ -4,6 +4,7 @@ import { getScanResult } from '@/lib/supabase/scanResults';
 import { ScoreGauge, CategoryCard } from '@/components/ScanDisplay';
 import { CATEGORIES, scoreLabel } from '@/lib/scanUtils';
 import { ExtractionResiliencePanel } from '@/components/ExtractionResiliencePanel';
+import { LegalRiskPanel } from '@/components/LegalRiskPanel';
 import { FixGapsLink } from '@/components/FixGapsLink';
 import { QuinnWidget } from '@/components/QuinnWidget';
 import { quinnContextFromScan } from '@/lib/quinnScanContext';
@@ -26,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: `${hostname} scored ${row.overall_score}/100 for citation readiness. ${label}.`,
     openGraph: {
       title: `AEO Report: ${hostname} — citation readiness ${row.overall_score}/100`,
-      description: `${label}. See the full breakdown of content quality, schema markup, estimated performance, and static accessibility signals.`,
+      description: `${label}. See the full breakdown of content quality, schema markup, estimated performance, and static accessibility and legal-risk signals.`,
       url: `https://scan.prequire.ai/report/${scan_id}`,
       siteName: 'Prequire',
       type: 'website',
@@ -90,6 +91,10 @@ export default async function ReportPage({ params }: Props) {
             />
           ))}
         </div>
+
+        {/* Legal-risk signals — omitted when the stored row has none, or when
+            the blob claims a score. Not part of the citation-readiness number. */}
+        <LegalRiskPanel result={result.legal_risk} />
 
         {/* Extraction Resilience — parsed defensively: rows stored before this
             feature existed have no such key, and a malformed blob must render
