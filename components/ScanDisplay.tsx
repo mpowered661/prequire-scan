@@ -9,6 +9,7 @@ import {
   accessibilitySummaryText,
   ACCESSIBILITY_DISCLAIMER,
 } from '@/lib/scanUtils';
+import { openQuinnWidget } from '@/lib/quinnWidget';
 
 export { CATEGORIES, scoreLabel } from '@/lib/scanUtils';
 
@@ -84,14 +85,12 @@ export function CategoryCard({
   icon,
   data,
   isUnlocked,
-  fixHref,
 }: {
   categoryKey: string;
   label: string;
   icon: string;
   data: CategoryResult | AccessibilityCategory;
   isUnlocked: boolean;
-  fixHref: string;
 }) {
   const score = data.score ?? 0;   // accessibility has no score and never shows one
   const tone = scoreTone(score);
@@ -150,12 +149,14 @@ export function CategoryCard({
                 ))}
               </div>
               <div className="absolute inset-0 flex items-center justify-center">
-                <a
-                  href={fixHref}
+                <button
+                  type="button"
+                  data-quinn-open=""
+                  onClick={() => openQuinnWidget()}
                   className="bg-orange-500 hover:bg-orange-400 text-slate-950 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors"
                 >
                   Ask Prequire about these →
-                </a>
+                </button>
               </div>
             </li>
           )}

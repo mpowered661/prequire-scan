@@ -59,21 +59,27 @@ function EntryPageInner() {
         </p>
 
         {/* Input */}
-        <form onSubmit={handleSubmit} className="flex gap-3 max-w-xl mx-auto">
-          <input
-            type="text"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            placeholder="https://yoursite.com"
-            className="flex-1 bg-[#0d1525] border border-slate-700 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors font-mono text-sm"
-          />
-          <button
-            type="submit"
-            disabled={!url.trim()}
-            className="bg-orange-500 hover:bg-orange-400 disabled:bg-orange-500/40 disabled:cursor-not-allowed text-slate-950 font-semibold px-6 py-3 rounded-xl transition-colors whitespace-nowrap"
-          >
-            Run Scan
-          </button>
+        <form onSubmit={handleSubmit} className="max-w-xl mx-auto text-left">
+          <label htmlFor="site-url" className="block text-xs font-medium text-slate-300 mb-1.5">
+            Website URL
+          </label>
+          <div className="flex gap-3">
+            <input
+              id="site-url"
+              type="text"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://yoursite.com"
+              className="flex-1 bg-[#0d1525] border border-slate-700 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors font-mono text-sm"
+            />
+            <button
+              type="submit"
+              disabled={!url.trim()}
+              className="bg-orange-500 hover:bg-orange-400 disabled:bg-orange-500/40 disabled:cursor-not-allowed text-slate-950 font-semibold px-6 py-3 rounded-xl transition-colors whitespace-nowrap"
+            >
+              Run Scan
+            </button>
+          </div>
         </form>
 
         {/* Check preview cards */}

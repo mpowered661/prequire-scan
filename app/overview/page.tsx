@@ -7,7 +7,8 @@ import type { AeoReadinessReport } from '@/lib/aeo-readiness/types';
 import { visibilityView, overallScore } from '@/lib/aeo-readiness/score-surface';
 import { EmailReportForm } from '@/components/EmailReportForm';
 import { FixGapsLink } from '@/components/FixGapsLink';
-import { fixHref } from '@/lib/fixLink';
+import { QuinnWidget } from '@/components/QuinnWidget';
+import { quinnContextFromScan } from '@/lib/quinnScanContext';
 import {
   scoreBand,
   bandLabel,
@@ -193,10 +194,8 @@ function OverviewPageInner() {
   // Show a note on citation card only for blocks that were actually observed.
   const visBlocked = visView !== null && visView.state !== 'legacy' && visView.simulated.blocked > 0;
 
-  const fix =
-    cit.status === 'done'
-      ? fixHref({ url: cit.url, scanId: cit.scanId, checkId: vis.status === 'done' ? vis.checkId : null })
-      : null;
+  const quinnContext =
+    cit.status === 'done' ? quinnContextFromScan(cit.url, cit.result, scoreLabel(cit.score)) : null;
 
   return (
     <main id="main-content" className="min-h-screen bg-[#060d18] text-slate-100">
@@ -513,16 +512,16 @@ function OverviewPageInner() {
           </div>
         )}
 
-        {/* Fix these gaps — carries the domain and both report links. */}
-        {fix && (
+        {/* Fix these gaps — opens Quinn with this citation scan's context. */}
+        {cit.status === 'done' && (
           <div className="bg-gradient-to-r from-orange-500/10 to-orange-600/5 border border-orange-500/20 rounded-2xl p-6 flex flex-col sm:flex-row items-center gap-4">
             <div className="flex-1 text-center sm:text-left">
               <h2 className="text-lg font-bold">Want help fixing these gaps?</h2>
               <p className="text-sm text-slate-400 mt-1">
-                Prequire can scope and implement these fixes for you. Send us this scan and we will reply by email with options.
+                Prequire can scope and implement these fixes for you. Ask Quinn — this scan is already in the chat.
               </p>
             </div>
-            <FixGapsLink href={fix} />
+            <FixGapsLink />
           </div>
         )}
 
@@ -560,6 +559,7 @@ function OverviewPageInner() {
           </div>
         )}
       </div>
+      <QuinnWidget context={quinnContext} />
     </main>
   );
 }

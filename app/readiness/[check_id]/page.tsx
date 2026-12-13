@@ -6,7 +6,8 @@ import type { FixPriority, CrawlerTier } from '@/lib/aeo-readiness/types';
 import { visibilityView, resultLabel, type ResultTone, type VisibilityView } from '@/lib/aeo-readiness/score-surface';
 import { bandLabel, scoreTone } from '@/lib/scanUtils';
 import { FixGapsLink } from '@/components/FixGapsLink';
-import { fixHref } from '@/lib/fixLink';
+import { QuinnWidget } from '@/components/QuinnWidget';
+import { buildQuinnScanContext } from '@/lib/quinnScanContext';
 import { generateFixes } from '@/lib/aeo-readiness/fix-library';
 import type { AeoReadinessReport, Fix } from '@/lib/aeo-readiness/types';
 
@@ -119,8 +120,17 @@ export default async function ReadinessPage({ params }: Props) {
   const { report } = row;
   const view = visibilityView(report);
   const shown = headlineScore(view);
-  const fixLink = fixHref({ url: row.url, checkId: check_id });
   const fixes = currentFixes(report);
+  const quinnContext = buildQuinnScanContext({
+    url: row.url,
+    ...(shown === null ? {} : { score: shown }),
+    grade: shown === null ? 'Not verified' : bandLabel(shown),
+    categories: fixes.map((f) => ({
+      title: f.issue,
+      fix: f.fix_summary,
+      score: { critical: 0, high: 25, medium: 50, low: 75 }[f.priority],
+    })),
+  });
   const hostname = (() => { try { return new URL(row.url).hostname; } catch { return row.url; } })();
   const testedAt = new Date(report.tested_at).toLocaleDateString('en-US', {
     year: 'numeric', month: 'long', day: 'numeric',
@@ -202,7 +212,7 @@ export default async function ReadinessPage({ params }: Props) {
             <p className="text-xs text-slate-400 mt-2">Tested {testedAt}</p>
           </div>
           <div className="flex-shrink-0">
-            <FixGapsLink href={fixLink} />
+            <FixGapsLink />
           </div>
         </div>
 
@@ -398,10 +408,11 @@ export default async function ReadinessPage({ params }: Props) {
             Prequire can help you confirm how the real AI crawlers reach your site and fix the issues that are real —
             without weakening your security.
           </p>
-          <FixGapsLink href={fixLink} label="Ask Prequire to help" size="lg" />
+          <FixGapsLink label="Ask Prequire to help" size="lg" />
         </div>
 
       </section>
+      <QuinnWidget context={quinnContext} />
     </main>
   );
 }

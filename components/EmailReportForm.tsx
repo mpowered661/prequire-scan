@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { LegalLinks } from '@/components/LegalLinks';
 import { track } from '@/lib/track';
 
 // Optional email-report capture. Renders AFTER the scan result is already on
@@ -167,6 +168,7 @@ export function EmailReportForm({ url, score, surface, meta, utm }: Props) {
         ) : (
           <p>Report requested — check your inbox shortly for the full breakdown and recommended next steps.</p>
         )}
+        <LegalLinks label="Report email policies" className="mt-4 justify-start" />
       </div>
     );
   }
@@ -228,6 +230,7 @@ export function EmailReportForm({ url, score, surface, meta, utm }: Props) {
         By submitting, you agree to receive this report by email. Updates are sent only if you
         tick the box above. No phone number required — we never send SMS.
       </p>
+      <LegalLinks label="Report email policies" className="mt-3 justify-start" />
     </div>
   );
 }

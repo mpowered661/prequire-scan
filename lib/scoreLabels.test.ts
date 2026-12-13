@@ -3,7 +3,6 @@ import {
   scoreBand, bandLabel, scoreTone, scoreLabel,
   accessibilitySummary, accessibilitySummaryText, ACCESSIBILITY_DISCLAIMER,
 } from './scanUtils';
-import { fixHref, FIX_REQUEST_EMAIL } from './fixLink';
 
 describe('one set of score labels', () => {
   it.each([[100, 'strong'], [70, 'strong'], [69, 'moderate'], [45, 'moderate'], [44, 'weak'], [0, 'weak']] as const)(
@@ -45,37 +44,3 @@ describe('accessibility honesty', () => {
   });
 });
 
-describe('fix link preserves scan context', () => {
-  const scanId = '9b498630-31fa-4ab3-bb1f-29545d6ab014';
-  const checkId = 'c2ba6a65-f76f-4c77-bed7-deb28db9f7ed';
-
-  function parse(href: string) {
-    const [addr, q] = href.replace(/^mailto:/, '').split('?');
-    const p = new URLSearchParams(q);
-    return { addr, subject: p.get('subject') ?? '', body: p.get('body') ?? '' };
-  }
-
-  it('opens an email to Prequire with the domain and both report links', () => {
-    const { addr, subject, body } = parse(fixHref({ url: 'https://prequire.ai/', scanId, checkId }));
-    expect(addr).toBe(FIX_REQUEST_EMAIL);
-    expect(subject).toBe('Fix the gaps on prequire.ai');
-    expect(body).toContain(`https://scan.prequire.ai/report/${scanId}`);
-    expect(body).toContain(`https://scan.prequire.ai/readiness/${checkId}`);
-  });
-
-  it('accepts a bare domain and works with only one report', () => {
-    const { subject, body } = parse(fixHref({ url: 'example.com', checkId }));
-    expect(subject).toBe('Fix the gaps on example.com');
-    expect(body).not.toContain('/report/');
-    expect(body).toContain('/readiness/');
-  });
-
-  it('drops anything that is not a report id', () => {
-    const { body } = parse(fixHref({ url: 'example.com', scanId: '../evil', checkId: 'x&cc=a@b.c' }));
-    expect(body).not.toMatch(/evil|cc=/);
-  });
-
-  it('degrades to a generic subject for an unparseable url', () => {
-    expect(parse(fixHref({ url: '::::' })).subject).toBe('Fix the gaps on my site');
-  });
-});
