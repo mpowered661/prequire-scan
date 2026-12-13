@@ -8,6 +8,7 @@ import {
   ScanResult,
 } from '@/lib/scanPrompt';
 import { buildExtractionResilience } from '@/lib/extraction-resilience';
+import { analyzeLegalRisk } from '@/lib/legal-risk';
 import { resolveStudyAuth, buildStudyEnvelope } from '@/lib/study';
 import { logScanLead } from '@/lib/supabase/scanLeads';
 import { saveScanResult } from '@/lib/supabase/scanResults';
@@ -221,6 +222,15 @@ export async function POST(req: NextRequest) {
           result.extraction_resilience = buildExtractionResilience(normalizedUrl, html);
         } catch (resilienceErr) {
           console.error('[scan] extraction resilience failed (non-fatal):', resilienceErr);
+        }
+
+        // Legal-risk signals — deterministic, no model call, no score. Same
+        // non-fatal rule as extraction resilience: a failure here must not
+        // cost the visitor a scan or move overallScore.
+        try {
+          result.legal_risk = analyzeLegalRisk(html);
+        } catch (legalErr) {
+          console.error('[scan] legal-risk signals failed (non-fatal):', legalErr);
         }
 
         if (isStudy) {

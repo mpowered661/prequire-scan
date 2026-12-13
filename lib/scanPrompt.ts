@@ -1,4 +1,5 @@
 import type { ExtractionResilienceResult } from '@/lib/extraction-resilience/types';
+import type { LegalRiskResult } from '@/lib/legal-risk/types';
 
 // Bump when the system prompt, check set, or scoring basis changes — stored
 // results stamp this so any score can say what produced it.
@@ -52,6 +53,11 @@ export interface ScanResult {
   // headline AEO score. Optional because it is computed non-fatally and
   // because rows stored before it existed do not carry it.
   extraction_resilience?: ExtractionResilienceResult;
+  // Website Legal-Risk Signals — deterministic pattern matches on the fetched
+  // HTML. A sibling of `categories`, not a member: computeOverallScore() never
+  // reads it, and the result carries no numeric score. Optional because the
+  // pass is non-fatal and rows stored before it existed do not have it.
+  legal_risk?: LegalRiskResult;
 }
 
 // Server-side overall score: mean of the three categories whose inputs the

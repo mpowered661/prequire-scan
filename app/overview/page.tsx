@@ -6,6 +6,7 @@ import type { ScanResult } from '@/lib/scanPrompt';
 import type { AeoReadinessReport } from '@/lib/aeo-readiness/types';
 import { visibilityView, overallScore } from '@/lib/aeo-readiness/score-surface';
 import { EmailReportForm } from '@/components/EmailReportForm';
+import { LegalRiskPanel } from '@/components/LegalRiskPanel';
 import { FixGapsLink } from '@/components/FixGapsLink';
 import { QuinnWidget } from '@/components/QuinnWidget';
 import { quinnContextFromScan } from '@/lib/quinnScanContext';
@@ -481,6 +482,7 @@ function OverviewPageInner() {
                       );
                     }
                   )}
+                  <LegalRiskPanel result={cit.result.legal_risk} variant="summary" />
                 </div>
 
                 {visBlocked && (
