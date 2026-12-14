@@ -289,6 +289,8 @@ describe('POST /api/scan — lead logging is non-fatal', () => {
       'form_consent',
       'business_contact',
       'testimonials_and_superlatives',
+      'accessibility_overlay',
+      'builder_shortcodes',
     ]);
     expect(result.legal_risk!.disclaimer).toMatch(/not legal advice/i);
     expect(result.legal_risk!.signals.some((s) => s.status === 'warn')).toBe(true);
