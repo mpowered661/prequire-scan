@@ -8,7 +8,7 @@ import {
   ScanResult,
 } from '@/lib/scanPrompt';
 import { buildExtractionResilience } from '@/lib/extraction-resilience';
-import { analyzeLegalRisk } from '@/lib/legal-risk';
+import { analyzeLegalRisk, enrichLegalRisk } from '@/lib/legal-risk';
 import { resolveStudyAuth, buildStudyEnvelope } from '@/lib/study';
 import { logScanLead } from '@/lib/supabase/scanLeads';
 import { saveScanResult } from '@/lib/supabase/scanResults';
@@ -231,6 +231,24 @@ export async function POST(req: NextRequest) {
           result.legal_risk = analyzeLegalRisk(html);
         } catch (legalErr) {
           console.error('[scan] legal-risk signals failed (non-fatal):', legalErr);
+        }
+        // Optional same-site pages, allowlisted form iframes, and a few policy
+        // HEAD checks. GET and HEAD only, through the same egress guard. A
+        // failure here keeps the single-page signals and does not move the score.
+        if (result.legal_risk) {
+          try {
+            result.legal_risk = await enrichLegalRisk(html, normalizedUrl, (url, init) => safeFetch(url, {
+              method: init.method,
+              headers: {
+                'User-Agent': 'Mozilla/5.0 (compatible; PrequireAEOScanner/1.0)',
+                Accept: 'text/html,application/xhtml+xml',
+              },
+              timeoutMs: 10000,
+              maxBytes: 2 * 1024 * 1024,
+            }));
+          } catch (enrichErr) {
+            console.error('[scan] legal-risk extra fetches failed (non-fatal):', enrichErr);
+          }
         }
 
         if (isStudy) {

@@ -156,7 +156,7 @@ describe('report page — prequire.ai stored scan', () => {
     expect(t).toContain('not legal advice');
     expect(t).toContain('static HTML cannot confirm pre-consent blocking');
     expect(t).toContain('best in the world');
-    expect(t).toMatch(/\d of 5 signals clear/);
+    expect(t).toMatch(/\d of 7 signals clear/);
     expect(t).toContain('not a compliance score');
     expect(reportHtml).not.toMatch(/legal-risk score/i);
   });

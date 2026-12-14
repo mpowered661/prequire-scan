@@ -15,6 +15,8 @@ const IDS = [
   'form_consent',
   'business_contact',
   'testimonials_and_superlatives',
+  'accessibility_overlay',
+  'builder_shortcodes',
 ] as const;
 
 function analyze(html: string) {
@@ -34,7 +36,7 @@ function page(body: string, head = ''): string {
 }
 
 describe('legal-risk result contract', () => {
-  it('returns exactly the five signals, with a disclaimer and no score', () => {
+  it('returns the signal set, with a disclaimer and no score', () => {
     const result = analyze(page('<h1>Hello</h1>'));
     expect(result.signals.map((s) => s.id)).toEqual([...IDS]);
     expect(result.disclaimer).toBe(LEGAL_RISK_DISCLAIMER);
@@ -43,6 +45,7 @@ describe('legal-risk result contract', () => {
     expect(result.meta).toEqual({
       engine_version: LEGAL_RISK_VERSION,
       method: 'static_html_pattern_match',
+      platform: 'html',
     });
     expect(result).not.toHaveProperty('score');
     for (const s of result.signals) {
@@ -55,13 +58,13 @@ describe('legal-risk result contract', () => {
   it('does not throw on empty, broken, or non-html input', () => {
     for (const html of ['', '<div>', '<a href="/privacy">Privacy', null as unknown as string]) {
       const result = analyze(html);
-      expect(result.signals).toHaveLength(5);
+      expect(result.signals).toHaveLength(7);
     }
   });
 
   it('summary text is counts, not a percentage', () => {
     const text = legalRiskSummaryText(analyze(page('<p>Hi</p>')).signals);
-    expect(text).toMatch(/\d of 5 signals clear/);
+    expect(text).toMatch(/\d of 7 signals clear/);
     expect(text).not.toMatch(/%|\b100\b/);
   });
 
@@ -98,15 +101,19 @@ describe('policy links', () => {
   it('counts one link toward every policy its text names', () => {
     const s = signal(page('<a href="/legal">Privacy &amp; Cookie Policy</a>'), 'policy_links');
     expect(s.evidence.map((e) => e.signal)).toEqual(expect.arrayContaining(['policy:privacy', 'policy:cookie']));
-    expect(s.status).toBe('warn');
-    expect(s.detail).toMatch(/not found: terms, refund policy/i);
+    expect(s.status).toBe('pass');
+    expect(s.detail).toMatch(/not found: terms/i);
+    expect(s.detail).toMatch(/not marked for review/i);
+    expect(s.detail).toMatch(/informational only/i);
   });
 
   it('reports each missing policy when no links exist', () => {
     const s = signal(page('<p>We care about your privacy and offer refunds.</p>'), 'policy_links');
     expect(s.status).toBe('warn');
     expect(s.evidence).toEqual([]);
-    expect(s.detail).toMatch(/no privacy, terms, cookie-policy, or refund-policy link/i);
+    expect(s.detail).toMatch(/no privacy policy link/i);
+    expect(s.detail).toMatch(/not found: terms/i);
+    expect(s.detail).toMatch(/informational only/i);
   });
 
   it('ignores a long article title and non-policy cookie or privacy links', () => {

@@ -27,7 +27,7 @@ describe('LegalRiskPanel', () => {
   it('renders a compact summary for the overview list', () => {
     const html = renderToStaticMarkup(<LegalRiskPanel result={result} variant="summary" />);
     expect(html).toContain('Legal-risk signals (static HTML)');
-    expect(html).toContain('of 5 signals clear');
+    expect(html).toContain('of 7 signals clear');
     expect(html).toContain('not legal advice');
     expect(html).not.toContain('Policy links');
   });
