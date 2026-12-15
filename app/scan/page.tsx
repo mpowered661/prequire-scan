@@ -232,6 +232,7 @@ function ScanPageInner() {
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="https://yoursite.com/page"
+            aria-label="Website URL"
             className="flex-1 bg-[#0d1525] border border-slate-700 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors font-mono text-sm"
             disabled={loading}
           />
