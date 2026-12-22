@@ -20,5 +20,9 @@ describe('EmailReportForm marketing consent', () => {
   it('sends the v2 consent source and the box state', () => {
     expect(src).toMatch(/consent_source: 'scan_email_report_v2'/);
     expect(src).toMatch(/marketing_opt_in: updatesOptIn/);
+    // A6 (Dec 22): the report request to app.prequire.ai carries the same box state, as a strict boolean,
+    // so GHL tags marketing-optin only when the visitor ticked it.
+    const queueCall = src.slice(src.indexOf("fetch('https://app.prequire.ai/api/audit/public-audit.php'"));
+    expect(queueCall).toMatch(/marketing_opt_in: updatesOptIn === true,/);
   });
 });
