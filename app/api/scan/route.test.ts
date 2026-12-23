@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { NextRequest } from 'next/server';
 
-const { createMock, logScanLeadMock, saveScanResultMock, buildResilienceMock, analyzeLegalRiskMock, safeFetchMock, claimMock, findRecentMock } = vi.hoisted(() => ({
+const { createMock, logScanLeadMock, saveScanResultMock, buildResilienceMock, analyzeLegalRiskMock, safeFetchMock, claimMock, findRecentMock, bumpMock } = vi.hoisted(() => ({
+  bumpMock: vi.fn(),
   safeFetchMock: vi.fn(),
   claimMock: vi.fn(),
   findRecentMock: vi.fn(),
@@ -44,6 +45,7 @@ vi.mock('@/lib/egress', async (importOriginal) => {
   return { ...actual, safeFetch: safeFetchMock, assertPublicTarget: async (u: string) => actual.validateTarget(u) };
 });
 vi.mock('@/lib/scanBudget', () => ({ claimPaidScan: claimMock, findRecentScan: findRecentMock }));
+vi.mock('@/lib/scanFunnel', () => ({ bumpScanFunnel: bumpMock }));
 
 import { POST } from './route';
 
@@ -108,6 +110,8 @@ beforeEach(() => {
   claimMock.mockResolvedValue({ ok: true });
   findRecentMock.mockReset();
   findRecentMock.mockResolvedValue(null);
+  bumpMock.mockReset();
+  bumpMock.mockResolvedValue(undefined);
 
   createMock.mockResolvedValue({
     content: [{ type: 'text', text: JSON.stringify(SCAN_RESULT) }],
@@ -429,5 +433,66 @@ describe('POST /api/scan — cost controls', () => {
     expect(findRecentMock).not.toHaveBeenCalled();
     expect(createMock).toHaveBeenCalledTimes(1);
     delete process.env.SCAN_INTERNAL_TOKEN;
+  });
+});
+
+// A9 (Dec 23): per-day funnel counters. Public scans only; counts carry no URL, email or IP.
+describe('POST /api/scan — funnel counters', () => {
+  const calls = () => bumpMock.mock.calls.map((c) => [c[0], c[1] ?? 'none'].join(':'));
+
+  it('a completed public scan counts started then completed', async () => {
+    logScanLeadMock.mockResolvedValue({ ok: true });
+    await readEvents(await POST(makeRequest({ url: 'example.com' })));
+    expect(calls()).toEqual(['started:none', 'completed:none']);
+  });
+
+  it('a reused scan counts started then reused, never completed', async () => {
+    findRecentMock.mockResolvedValueOnce({ scan_id: 'recent-1', result: { ...SCAN_RESULT, overallScore: 80 } });
+    await readEvents(await POST(makeRequest({ url: 'example.com' })));
+    expect(calls()).toEqual(['started:none', 'reused:none']);
+  });
+
+  it.each([
+    ['blocked target', () => {}, 'http://10.0.0.1/', 'failed:blocked_target'],
+    ['fetch http error', () => safeFetchMock.mockResolvedValueOnce(new Response('', { status: 403 })), 'example.com', 'failed:fetch_http'],
+    ['unreachable', () => safeFetchMock.mockRejectedValueOnce(new Error('ECONNREFUSED')), 'example.com', 'failed:fetch_unreachable'],
+    ['daily cap', () => claimMock.mockResolvedValueOnce({ ok: false, reason: 'cap_reached' }), 'example.com', 'failed:budget_cap'],
+    ['budget unavailable', () => claimMock.mockResolvedValueOnce({ ok: false, reason: 'unavailable' }), 'example.com', 'failed:budget_unavailable'],
+    ['unparseable model output', () => createMock.mockResolvedValueOnce({ content: [{ type: 'text', text: 'not json' }], stop_reason: 'end_turn' }), 'example.com', 'failed:parse'],
+    ['model call throws', () => createMock.mockRejectedValueOnce(new Error('overloaded')), 'example.com', 'failed:internal'],
+  ])('%s counts started then exactly one failure with its reason', async (_n, arrange, url, expected) => {
+    arrange();
+    await readEvents(await POST(makeRequest({ url })));
+    expect(calls()).toEqual(['started:none', expected]);
+  });
+
+  it('an invalid URL is not a started scan and counts nothing', async () => {
+    await readEvents(await POST(makeRequest({ url: 'ftp://example.com' })));
+    await readEvents(await POST(makeRequest({})));
+    expect(bumpMock).not.toHaveBeenCalled();
+  });
+
+  it('internal (Quinn) scans are never counted', async () => {
+    process.env.SCAN_INTERNAL_TOKEN = 'tok';
+    logScanLeadMock.mockResolvedValue({ ok: true });
+    await readEvents(await POST(makeRequest({ url: 'example.com' }, { 'x-internal-token': 'tok' })));
+    expect(bumpMock).not.toHaveBeenCalled();
+    delete process.env.SCAN_INTERNAL_TOKEN;
+  });
+
+  it('counters receive only an event and a reason, never request data', async () => {
+    logScanLeadMock.mockResolvedValue({ ok: true });
+    await readEvents(await POST(makeRequest({ url: 'example.com', email: 'a@b.co' })));
+    for (const c of bumpMock.mock.calls) {
+      expect(c.length).toBeLessThanOrEqual(2);
+      expect(JSON.stringify(c)).not.toMatch(/example|a@b/);
+    }
+  });
+
+  it('a failing counter never costs the visitor the scan', async () => {
+    logScanLeadMock.mockResolvedValue({ ok: true });
+    bumpMock.mockRejectedValue(new Error('db down'));
+    const events = await readEvents(await POST(makeRequest({ url: 'example.com' })));
+    expect(events.some((e) => e.stage === 'complete')).toBe(true);
   });
 });
