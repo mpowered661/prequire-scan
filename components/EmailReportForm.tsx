@@ -111,7 +111,8 @@ export function EmailReportForm({ url, score, surface, meta, utm }: Props) {
         });
         return;
       }
-      duplicate = (json as { duplicate?: boolean }).duplicate === true;
+      // The capture's own duplicate flag only means the row already exists; whether a report
+      // is coming is decided by the queue below.
     } catch {
       setState({
         phase: 'error',
@@ -121,35 +122,41 @@ export function EmailReportForm({ url, score, surface, meta, utm }: Props) {
     }
 
     // 2. Queue the report email through the existing audit pipeline
-    // (app.prequire.ai → cron → GHL with Resend fallback). A duplicate never
-    // queues a second email. A queue failure is reported honestly but the
-    // capture above already succeeded and the scan stays valid.
+    // (app.prequire.ai → cron → Resend). A5 finding 2 (Dec 23): always ask the queue, even
+    // when the capture above was a duplicate row. Only the queue knows whether an earlier
+    // report is actually queued or was sent; it answers 409 + duplicate when it is, and
+    // queues nothing. The visitor is never told a report is coming unless one is.
     let deliveryFailed = false;
-    if (!duplicate) {
-      try {
-        const res = await fetch('https://app.prequire.ai/api/audit/public-audit.php', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            url,
-            email: trimmed,
-            name: '',
-            scan_id: meta?.scan_id ?? null,
-            // Separate, optional updates opt-in (never implied by the report request).
-            marketing_opt_in: updatesOptIn === true,
-          }),
-        });
-        deliveryFailed = !res.ok;
-      } catch {
-        deliveryFailed = true;
-      }
-      track(deliveryFailed ? 'report_delivery_failed' : 'report_delivery_succeeded', {
-        surface,
-        ...(meta?.scan_id ? { scan_id: meta.scan_id } : {}),
+    try {
+      const res = await fetch('https://app.prequire.ai/api/audit/public-audit.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url,
+          email: trimmed,
+          name: '',
+          scan_id: meta?.scan_id ?? null,
+          // Separate, optional updates opt-in (never implied by the report request).
+          marketing_opt_in: updatesOptIn === true,
+        }),
       });
+      if (res.status === 409) {
+        const body = (await res.json().catch(() => ({}))) as { duplicate?: boolean };
+        duplicate = body.duplicate === true;
+        deliveryFailed = !duplicate;
+      } else {
+        deliveryFailed = !res.ok;
+      }
+    } catch {
+      deliveryFailed = true;
     }
+    track(deliveryFailed ? 'report_delivery_failed' : 'report_delivery_succeeded', {
+      surface,
+      ...(meta?.scan_id ? { scan_id: meta.scan_id } : {}),
+    });
 
-    markSubmitted(url);
+    // Only a queued or already-pending report hides the form; after a failure the visitor can retry.
+    if (!deliveryFailed) markSubmitted(url);
     setState({ phase: 'done', duplicate, deliveryFailed });
   }
 
@@ -160,12 +167,26 @@ export function EmailReportForm({ url, score, surface, meta, utm }: Props) {
         className="bg-[#0d1525] border border-slate-800 rounded-2xl p-5 text-sm text-slate-300"
       >
         {state.duplicate ? (
-          <p>You already requested this report — it&apos;s on its way to your inbox.</p>
+          <p>
+            You requested this page&apos;s report in the last 24 hours, so we won&apos;t send a
+            second copy today. It&apos;s on its way or already in your inbox (check spam too).
+          </p>
         ) : state.deliveryFailed ? (
           <p>
-            Your request is saved, but queuing the email hit a snag. Your result stays
-            available on this page{meta?.scan_id ? ' and at the shareable report link' : ''} —
-            we&apos;ll retry delivery.
+            We couldn&apos;t queue your report email, so it has not been sent. Please try again
+            in a few minutes. Your result stays available on this page
+            {meta?.scan_id ? ' and at the shareable report link' : ''}.
+            <button
+              type="button"
+              onClick={() => {
+                setState({ phase: 'idle' });
+                // Keep keyboard focus: return it to the email field once the form re-renders.
+                setTimeout(() => document.getElementById('report-email')?.focus(), 0);
+              }}
+              className="ml-2 underline text-slate-100 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+            >
+              Try again
+            </button>
           </p>
         ) : (
           <p>Report requested — check your inbox shortly for the full breakdown and recommended next steps.</p>
