@@ -138,6 +138,8 @@ export function EmailReportForm({ url, score, surface, meta, utm }: Props) {
           scan_id: meta?.scan_id ?? null,
           // Separate, optional updates opt-in (never implied by the report request).
           marketing_opt_in: updatesOptIn === true,
+          // The consent record public-audit.php requires before a tick counts (Fleet Dec 24 F19).
+          consent_source: 'scan_email_report_v2',
         }),
       });
       if (res.status === 409) {

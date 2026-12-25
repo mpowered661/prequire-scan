@@ -24,3 +24,8 @@ describe('EmailReportForm report-request honesty', () => {
     expect(src).toMatch(/getElementById\('report-email'\)\?\.focus\(\)/);
   });
 });
+
+it('the queue request carries the consent record public-audit.php requires for an opt-in (F19)', () => {
+  const call = src.slice(src.indexOf("fetch('https://app.prequire.ai/api/audit/public-audit.php'"));
+  expect(call.slice(0, 900)).toMatch(/consent_source: 'scan_email_report_v2'/);
+});
