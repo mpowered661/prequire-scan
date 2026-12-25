@@ -113,8 +113,11 @@ function ScanPageInner() {
         }),
       });
 
-      if (!res.body) {
-        setError('No response from server. Please try again.');
+      if (!res.ok || !res.body) {
+        // The edge firewall's per-IP limit answers with a plain 429, not the scan stream.
+        setError(res.status === 429
+          ? 'Too many scans from your connection. Please wait 10 minutes and try again.'
+          : 'No response from server. Please try again.');
         return;
       }
 
@@ -245,7 +248,7 @@ function ScanPageInner() {
           </button>
         </form>
 
-        {error && <p className="mt-4 text-red-400 text-sm">{error}</p>}
+        {error && <p role="alert" className="mt-4 text-red-400 text-sm">{error}</p>}
 
         {loading && (
           <ScanProgress stage={streamStage} message={streamMessage} />
