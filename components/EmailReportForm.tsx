@@ -135,6 +135,8 @@ export function EmailReportForm({ url, score, surface, meta, utm }: Props) {
             email: trimmed,
             name: '',
             scan_id: meta?.scan_id ?? null,
+            // Separate, optional updates opt-in (never implied by the report request).
+            marketing_opt_in: updatesOptIn === true,
           }),
         });
         deliveryFailed = !res.ok;
