@@ -11,6 +11,7 @@ import { buildExtractionResilience } from '@/lib/extraction-resilience';
 import { analyzeLegalRisk, enrichLegalRisk } from '@/lib/legal-risk';
 import { resolveStudyAuth, buildStudyEnvelope } from '@/lib/study';
 import { logScanLead } from '@/lib/supabase/scanLeads';
+import { bumpScanFunnel, type FunnelEvent, type FunnelReason } from '@/lib/scanFunnel';
 import { saveScanResult } from '@/lib/supabase/scanResults';
 import { safeFetch, assertPublicTarget, EgressError } from '@/lib/egress';
 import { claimPaidScan, findRecentScan } from '@/lib/scanBudget';
@@ -35,6 +36,13 @@ export async function POST(req: NextRequest) {
 
   const stream = new ReadableStream({
     async start(controller) {
+      // Funnel counters (A9): public scans only, counted once a valid URL is submitted. Study and
+      // internal (Quinn) runs are never counted.
+      let funnelOn = false;
+      const funnel = async (event: FunnelEvent, reason: FunnelReason = 'none') => {
+        if (!funnelOn) return;
+        try { await bumpScanFunnel(event, reason); } catch { /* counting must never cost a scan */ }
+      };
       try {
         const body = await req.json();
         const {
@@ -84,11 +92,14 @@ export async function POST(req: NextRequest) {
           return;
         }
         const normalizedUrl = parsedUrl.toString();
+        funnelOn = !isInternal && !isStudy;
+        await funnel('started');
 
         // Destination policy before anything else: refused URLs cost nothing.
         try {
           await assertPublicTarget(normalizedUrl);
         } catch (e) {
+          await funnel('failed', 'blocked_target');
           controller.enqueue(encode({ stage: 'error', message: e instanceof EgressError ? e.message : 'Invalid URL' }));
           controller.close();
           return;
@@ -98,6 +109,7 @@ export async function POST(req: NextRequest) {
         if (!isInternal && !isStudy) {
           const recent = await findRecentScan(normalizedUrl);
           if (recent) {
+            await funnel('reused');
             controller.enqueue(encode({
               stage: 'complete',
               data: { result: recent.result, url: normalizedUrl, scan_id: recent.scan_id },
@@ -121,6 +133,7 @@ export async function POST(req: NextRequest) {
             maxBytes: 2 * 1024 * 1024,
           });
           if (!fetchRes.ok) {
+            await funnel('failed', 'fetch_http');
             controller.enqueue(encode({
               stage: 'error',
               message: `Could not fetch page (HTTP ${fetchRes.status}). The site may block bots.`,
@@ -130,6 +143,7 @@ export async function POST(req: NextRequest) {
           }
           html = await fetchRes.text();
         } catch (e) {
+          await funnel('failed', e instanceof EgressError ? 'blocked_target' : 'fetch_unreachable');
           controller.enqueue(encode({
             stage: 'error',
             message: e instanceof EgressError ? e.message : 'Could not reach the URL. Check it is publicly accessible.',
@@ -144,6 +158,7 @@ export async function POST(req: NextRequest) {
           const budget = await claimPaidScan();
           if (!budget.ok) {
             console.error('[scan] paid scan refused by budget:', budget.reason);
+            await funnel('failed', budget.reason === 'cap_reached' ? 'budget_cap' : 'budget_unavailable');
             controller.enqueue(encode({
               stage: 'error',
               message: budget.reason === 'cap_reached'
@@ -194,6 +209,7 @@ export async function POST(req: NextRequest) {
           }
         } catch {
           console.error('[scan] JSON parse failed. stop_reason:', response.stop_reason, 'raw:', rawText.slice(0, 300));
+          await funnel('failed', 'parse');
           controller.enqueue(encode({
             stage: 'error',
             message: 'Analysis failed to parse. Please try again.',
@@ -308,6 +324,7 @@ export async function POST(req: NextRequest) {
           console.error('[scan] lead logging threw (non-fatal)');
         }
 
+        await funnel('completed');
         // Stage 4 — complete
         controller.enqueue(encode({
           stage: 'complete',
@@ -320,6 +337,7 @@ export async function POST(req: NextRequest) {
         controller.close();
       } catch (err) {
         console.error('[scan API] caught error:', err);
+        await funnel('failed', 'internal');
         controller.enqueue(encode({
           stage: 'error',
           message: 'Internal server error. Please try again.',
